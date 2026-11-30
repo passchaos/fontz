@@ -224,16 +224,16 @@ pub fn reset(io: std.Io) void {
     index_mutex.lockUncancelable(io);
     const detached = index_cache;
     index_cache = null;
-    var next = index_generation.load(.monotonic) +% 1;
+    var next = (if (builtin.single_threaded) index_generation.raw else index_generation.load(.monotonic)) +% 1;
     if (next == 0) next = 1;
-    index_generation.store(next, .release);
+    if (builtin.single_threaded) index_generation.raw = next else index_generation.store(next, .release);
     index_mutex.unlock(io);
     if (detached) |snapshot| snapshot.release();
 }
 
 /// Current process-wide index generation.
 pub fn generation() u64 {
-    return index_generation.load(.acquire);
+    return if (builtin.single_threaded) index_generation.raw else index_generation.load(.acquire);
 }
 
 /// Find the best installed face for an authored CSS family list.
