@@ -178,6 +178,61 @@ test "coverage matching grapheme requires exact UVS and validates every probe be
     try std.testing.expectEqual(before_invalid.coverage_file_opens, discovery.stats().coverage_file_opens);
 }
 
+test "coverage matching grapheme searches outside generic stacks without widening explicit faces" {
+    var fixture = try Fixture.init();
+    defer fixture.deinit();
+    defer index.reset(io);
+    const base: u21 = 0xe100;
+    const mark: u21 = 0xe101;
+    try fixture.write("a-mapped.ttf", .{ .family = "Fixture Mapped", .postscript_name = "FixtureMapped-Bold", .weight = 700 }, base);
+    const table = try test_font.buildTestCmap(allocator, &.{.{ .start = base, .end = mark }}, 12);
+    defer allocator.free(table);
+    const hidden = try test_font.buildTestFont(allocator, .{ .family = ".Fixture Hidden", .postscript_name = "FixtureHidden-Bold", .weight = 700, .cmap = table });
+    defer allocator.free(hidden);
+    const custom = try test_font.buildTestFont(allocator, .{ .family = "Fixture Custom", .postscript_name = "FixtureCustom-Regular", .cmap = table });
+    defer allocator.free(custom);
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "b-hidden.ttf", .data = hidden });
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "c-custom.ttf", .data = custom });
+    try fixture.prewarm();
+    var discovery = fontz.Discovery{ .allocator = allocator, .platform = try Discovery.initWithRoots(allocator, &.{fixture.root}) };
+    defer discovery.deinit();
+    discovery.platform.generic_mappings = &.{.{ .generic = .sans_serif, .families = &.{"Fixture Mapped"} }};
+
+    const probes = [_]fontz.CoverageProbe{ .{ .codepoint = base }, .{ .codepoint = mark } };
+    for ([_][]const u8{ "", "system-ui, sans-serif" }) |family| {
+        var fallback = try discovery.resolveQueryWithCoverage(allocator, .{ .family = family, .weight = 700, .max_candidates = 1 }, &probes);
+        defer fallback.deinit();
+        try fixture.expectFace(fallback, "c-custom.ttf", "FixtureCustom-Regular", 0, 0);
+    }
+    const generic = fontz.Query{ .family = "sans-serif", .weight = 700, .max_candidates = 1 };
+    var mapped = try discovery.resolveQueryWithCoverage(allocator, generic, probes[0..1]);
+    defer mapped.deinit();
+    try fixture.expectFace(mapped, "a-mapped.ttf", "FixtureMapped-Bold", 0, 0);
+
+    var scalar = generic;
+    scalar.required_codepoint = mark;
+    var scalar_before = try discovery.resolveQuery(allocator, scalar);
+    defer scalar_before.deinit();
+    for (scalar_before.candidates) |candidate| try std.testing.expect(candidate.provider != .metadata_index);
+    var single_probe = try discovery.resolveQueryWithCoverage(allocator, generic, probes[1..]);
+    defer single_probe.deinit();
+    try fixture.expectFace(single_probe, "c-custom.ttf", "FixtureCustom-Regular", 0, 0);
+    var scalar_after = try discovery.resolveQueryWithCoverage(allocator, scalar, &.{});
+    defer scalar_after.deinit();
+    for (scalar_after.candidates) |candidate| try std.testing.expect(candidate.provider != .metadata_index);
+
+    for ([_][]const u8{ "Fixture Mapped", "system-ui, Fixture Mapped", "\"sans-serif\"" }) |family| {
+        var restricted = try discovery.resolveQueryWithCoverage(allocator, .{ .family = family, .max_candidates = 1 }, &probes);
+        defer restricted.deinit();
+        for (restricted.candidates) |candidate| try std.testing.expect(candidate.provider != .metadata_index);
+    }
+    var exact = generic;
+    exact.postscript_name = "FixtureMapped-Bold";
+    var exact_miss = try discovery.resolveQueryWithCoverage(allocator, exact, &probes);
+    defer exact_miss.deinit();
+    try std.testing.expectEqual(@as(usize, 0), exact_miss.candidates.len);
+}
+
 test "coverage matching chooses covering sibling after best weight misses" {
     var fixture = try Fixture.init();
     defer fixture.deinit();

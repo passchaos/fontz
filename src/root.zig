@@ -102,8 +102,10 @@ pub const Discovery = struct {
     /// coverage constraint in the query. The caller supplies probes for a
     /// grapheme after segmentation and any shaping-specific preprocessing.
     /// When the query has no coverage constraint, the first probe also guides
-    /// script fallback routing. Invalid probes return an empty resolution
-    /// without catalog or font-file IO.
+    /// script fallback routing. With explicit probes, an empty family or a
+    /// list of unquoted generics can fall back to the installed catalog after
+    /// family and script matching. An explicit PostScript name stays exact.
+    /// Invalid probes return an empty resolution without catalog or font-file IO.
     pub fn resolveQueryWithCoverage(
         self: *Discovery,
         allocator: std.mem.Allocator,
@@ -134,7 +136,10 @@ pub const Discovery = struct {
                 }
             }
         }
-        var resolution = try self.platform.resolveWithCoverage(allocator, platform_query, remaining_probes);
+        var resolution = try self.platform.resolveWithCoverage(allocator, platform_query, .{
+            .probes = remaining_probes,
+            .allow_catalog_fallback = probes.len != 0 and query.postscript_name == null and family.onlyGenericFamilies(query.family),
+        });
         if (resolution.candidates.len == 0) {
             resolution.deinit();
             return try fallbackResolutionForQuery(&self.platform, allocator, routed_query, remaining_probes);

@@ -36,6 +36,16 @@ fn nextSourceItem(rest: *[]const u8) ?[]const u8 {
     return null;
 }
 
+/// An empty list or a list of unquoted generic keywords permits a catalog
+/// fallback. Quoted names and other authored families keep their scope.
+pub fn onlyGenericFamilies(value: []const u8) bool {
+    var rest = value;
+    while (nextSourceItem(&rest)) |item| {
+        if (genericFamily(item) == null) return false;
+    }
+    return true;
+}
+
 fn topLevelComma(value: []const u8) ?usize {
     var quote: u8 = 0;
     var escaped = false;

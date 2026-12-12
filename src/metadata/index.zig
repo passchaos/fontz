@@ -175,6 +175,23 @@ pub const ReadLease = struct {
         return null;
     }
 
+    /// Rank visible catalog faces with the same eligibility filter and
+    /// descriptor ordering as family matching.
+    pub fn findCatalogFaceFiltered(self: ReadLease, allocator: std.mem.Allocator, query: types.Query, filter: anytype) !?*const Face {
+        if (!query.validCoverage() or query.postscript_name != null) return null;
+        const snapshot = self.snapshot orelse return null;
+        const faces = snapshot.payload.faces;
+        const indices = try allocator.alloc(u32, faces.len);
+        defer allocator.free(indices);
+        var count: usize = 0;
+        for (faces, 0..) |face, face_index| {
+            if (isHiddenFamilyName(face.family)) continue;
+            indices[count] = @intCast(face_index);
+            count += 1;
+        }
+        return matching.selectFiltered(Face, allocator, faces, indices[0..count], query, filter);
+    }
+
     pub fn findByPostScript(self: ReadLease, name: []const u8) ?*const Face {
         const snapshot = self.snapshot orelse return null;
         return findByPostScriptIndex(&snapshot.payload, name);

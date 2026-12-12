@@ -92,8 +92,11 @@ already required by the query. For example, pass
 `&.{ .{ .codepoint = 'a' }, .{ .codepoint = 0x0301 } }` for a base and combining
 acute accent. Include `.variation_selector` on a probe when a sequence is
 required. With no query coverage constraint, the first probe also guides script
-fallback routing. An empty probe list uses ordinary query behavior. The proof
-is cmap coverage. Segmentation and shaping stay with the caller.
+fallback routing. An empty family or a list of unquoted generic families can
+search the visible installed catalog after the mapped families and script
+hints miss. Concrete families and exact PostScript names keep their usual
+lookup scope. An empty probe list uses ordinary query behavior. The proof is
+cmap coverage. Segmentation and shaping stay with the caller.
 
 `Discovery.coversVariationSequence(path, face_index, base, selector)` proves
 sequence support for an exact face. Coverage tables are shared with scalar
