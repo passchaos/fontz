@@ -85,6 +85,16 @@ return no candidates without catalog or font-file IO. Unsupported sequences
 also return no candidates; a consumer that wants nominal fallback must issue
 a separate query with `required_variation_selector = null`.
 
+`Discovery.resolveQueryWithCoverage(allocator, query, probes)` accepts a
+`[]const fontz.CoverageProbe` for a grapheme prepared by the caller. Every
+returned face covers all supplied probes and any scalar or variation sequence
+already required by the query. For example, pass
+`&.{ .{ .codepoint = 'a' }, .{ .codepoint = 0x0301 } }` for a base and combining
+acute accent. Include `.variation_selector` on a probe when a sequence is
+required. With no query coverage constraint, the first probe also guides script
+fallback routing. An empty probe list uses ordinary query behavior. The proof
+is cmap coverage. Segmentation and shaping stay with the caller.
+
 `Discovery.coversVariationSequence(path, face_index, base, selector)` proves
 sequence support for an exact face. Coverage tables are shared with scalar
 queries; glyph-count metadata is loaded only when sequence validation needs

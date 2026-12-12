@@ -3,8 +3,10 @@
 const std = @import("std");
 const types = @import("types.zig");
 const Discovery = @import("pure_discovery.zig").Discovery;
+const fontz = @import("root.zig");
 const index = @import("metadata_index.zig");
 const test_font = @import("metadata/test_font.zig");
+const test_variation = @import("metadata/test_variation.zig");
 const matching = @import("metadata/matching.zig");
 const coverage_filter = @import("metadata/coverage_filter.zig");
 const coverage_cache = @import("metadata/coverage_cache.zig");
@@ -65,6 +67,115 @@ fn font(options: test_font.TestFontOptions, codepoint: u21) ![]u8 {
     var with_coverage = options;
     with_coverage.cmap = table;
     return test_font.buildTestFont(allocator, with_coverage);
+}
+
+test "coverage matching grapheme ranks complete faces independently of scalar results" {
+    var fixture = try Fixture.init();
+    defer fixture.deinit();
+    defer index.reset(io);
+    const bold = test_font.TestFontOptions{ .family = "Fixture Grapheme", .postscript_name = "FixtureGrapheme-Bold", .weight = 700 };
+    const regular = test_font.TestFontOptions{ .family = "Fixture Grapheme", .postscript_name = "FixtureGrapheme-Regular" };
+    try fixture.write("a-base.ttf", bold, 'a');
+    try fixture.write("b-mark.ttf", .{ .family = "Fixture Grapheme", .postscript_name = "FixtureGrapheme-Mark", .weight = 600 }, 0x0301);
+    const table = try test_font.buildTestCmap(allocator, &.{
+        .{ .start = 'a', .end = 'a' },
+        .{ .start = 0x0301, .end = 0x0301 },
+    }, 12);
+    defer allocator.free(table);
+    var complete_options = regular;
+    complete_options.cmap = table;
+    const complete = try test_font.buildTestFont(allocator, complete_options);
+    defer allocator.free(complete);
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "c-complete.ttf", .data = complete });
+    try fixture.prewarm();
+    var discovery = fontz.Discovery{ .allocator = allocator, .platform = try Discovery.initWithRoots(allocator, &.{fixture.root}) };
+    defer discovery.deinit();
+
+    const query = fontz.Query{ .family = "Fixture Grapheme", .weight = 700, .max_candidates = 1 };
+    var scalar_query = query;
+    scalar_query.required_codepoint = 'a';
+    var scalar = try discovery.resolveQuery(allocator, scalar_query);
+    defer scalar.deinit();
+    try fixture.expectFace(scalar, "a-base.ttf", "FixtureGrapheme-Bold", 0, 0);
+
+    var probes = [_]fontz.CoverageProbe{ .{ .codepoint = 'a' }, .{ .codepoint = 0x0301 } };
+    var grapheme = try discovery.resolveQueryWithCoverage(allocator, query, &probes);
+    defer grapheme.deinit();
+    try fixture.expectFace(grapheme, "c-complete.ttf", "FixtureGrapheme-Regular", 0, 0);
+    const before_hit = discovery.stats();
+    probes[1].codepoint = 0x0300;
+    var cached = try discovery.resolveQueryWithCoverage(allocator, scalar_query, &.{.{ .codepoint = 0x0301 }});
+    defer cached.deinit();
+    try std.testing.expect(grapheme.shared == cached.shared);
+    try std.testing.expectEqual(before_hit.cache_hits + 1, discovery.stats().cache_hits);
+    try std.testing.expectEqual(before_hit.coverage_file_opens, discovery.stats().coverage_file_opens);
+
+    complete_options = bold;
+    complete_options.cmap = table;
+    const new_bold = try test_font.buildTestFont(allocator, complete_options);
+    defer allocator.free(new_bold);
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "a-base.ttf", .data = new_bold });
+    try fixture.prewarm();
+    probes[1].codepoint = 0x0301;
+    var next = try discovery.resolveQueryWithCoverage(allocator, query, &probes);
+    defer next.deinit();
+    try fixture.expectFace(next, "a-base.ttf", "FixtureGrapheme-Bold", 0, 0);
+    try fixture.expectFace(grapheme, "c-complete.ttf", "FixtureGrapheme-Regular", 0, 0);
+    try std.testing.expectEqual(index.generation(), discovery.platform.coverage.generation.?);
+}
+
+test "coverage matching grapheme requires exact UVS and validates every probe before IO" {
+    var fixture = try Fixture.init();
+    defer fixture.deinit();
+    defer index.reset(io);
+    const nominal = try test_variation.buildFont(allocator, .{ .family = "Fixture Grapheme UVS", .postscript_name = "FixtureGraphemeUVS-Bold", .weight = 700 }, &.{
+        .{ .start = 'a', .end = 'a' },
+        .{ .start = 0x4e2d, .end = 0x4e2d },
+    }, &.{});
+    defer allocator.free(nominal);
+    const variant = try test_variation.buildFont(allocator, .{ .family = "Fixture Grapheme UVS", .postscript_name = "FixtureGraphemeUVS-Regular" }, &.{
+        .{ .start = 'a', .end = 'a' },
+    }, &.{.{ .selector = 0xe0100, .mappings = &.{.{ .base = 0x4e2d }} }});
+    defer allocator.free(variant);
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "a-nominal.ttf", .data = nominal });
+    try fixture.tmp.dir.writeFile(io, .{ .sub_path = "b-variant.ttf", .data = variant });
+    try fixture.prewarm();
+    var discovery = fontz.Discovery{ .allocator = allocator, .platform = try Discovery.initWithRoots(allocator, &.{fixture.root}) };
+    defer discovery.deinit();
+    discovery.platform.generic_mappings = &.{.{ .generic = .sans_serif, .families = &.{"Fixture Grapheme UVS"} }};
+
+    const query = fontz.Query{ .family = "", .weight = 700, .max_candidates = 1 };
+    const uvs = fontz.CoverageProbe{ .codepoint = 0x4e2d, .variation_selector = 0xe0100 };
+    var covered = try discovery.resolveQueryWithCoverage(allocator, query, &.{ uvs, .{ .codepoint = 'a' } });
+    defer covered.deinit();
+    try fixture.expectFace(covered, "b-variant.ttf", "FixtureGraphemeUVS-Regular", 0, 0);
+
+    var exact = query;
+    exact.postscript_name = "FixtureGraphemeUVS-Regular";
+    var exact_covered = try discovery.resolveQueryWithCoverage(allocator, exact, &.{ .{ .codepoint = 'a' }, uvs });
+    defer exact_covered.deinit();
+    try fixture.expectFace(exact_covered, "b-variant.ttf", "FixtureGraphemeUVS-Regular", 0, 0);
+    for ([_]fontz.CoverageProbe{
+        .{ .codepoint = uvs.codepoint },
+        .{ .codepoint = uvs.codepoint, .variation_selector = 0xe0101 },
+    }) |probe| {
+        var missing = try discovery.resolveQueryWithCoverage(allocator, exact, &.{ .{ .codepoint = 'a' }, probe });
+        defer missing.deinit();
+        try std.testing.expectEqual(@as(usize, 0), missing.candidates.len);
+    }
+
+    const before_invalid = discovery.stats();
+    for ([_]fontz.CoverageProbe{
+        .{ .codepoint = 0xd800 },
+        .{ .codepoint = 0x110000 },
+        .{ .codepoint = uvs.codepoint, .variation_selector = 0xfe10 },
+    }) |probe| {
+        var invalid = try discovery.resolveQueryWithCoverage(allocator, query, &.{ uvs, probe });
+        defer invalid.deinit();
+        try std.testing.expectEqual(@as(usize, 0), invalid.candidates.len);
+    }
+    try std.testing.expectEqual(before_invalid.cache_misses, discovery.stats().cache_misses);
+    try std.testing.expectEqual(before_invalid.coverage_file_opens, discovery.stats().coverage_file_opens);
 }
 
 test "coverage matching chooses covering sibling after best weight misses" {

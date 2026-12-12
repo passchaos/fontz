@@ -21,10 +21,11 @@ const Key = struct {
     style: types.Style,
     required_codepoint: ?u21,
     required_variation_selector: ?u21,
+    probes: []types.CoverageProbe,
     opsz: ?f32,
     max_candidates: usize,
 
-    fn init(allocator: std.mem.Allocator, query: types.Query) !Key {
+    fn init(allocator: std.mem.Allocator, query: types.Query, probes: []const types.CoverageProbe) !Key {
         const family = try allocator.dupe(u8, query.family);
         errdefer allocator.free(family);
         const postscript = if (query.postscript_name) |value|
@@ -36,6 +37,7 @@ const Key = struct {
             try allocator.dupe(u8, value)
         else
             null;
+        errdefer if (language) |value| allocator.free(value);
         return .{
             .allocator = allocator,
             .family = family,
@@ -46,6 +48,7 @@ const Key = struct {
             .style = query.style,
             .required_codepoint = query.required_codepoint,
             .required_variation_selector = query.required_variation_selector,
+            .probes = try allocator.dupe(types.CoverageProbe, probes),
             .opsz = query.opsz,
             .max_candidates = query.max_candidates,
         };
@@ -55,10 +58,11 @@ const Key = struct {
         self.allocator.free(self.family);
         if (self.postscript_name) |value| self.allocator.free(value);
         if (self.language) |value| self.allocator.free(value);
+        self.allocator.free(self.probes);
         self.* = undefined;
     }
 
-    fn eql(self: Key, query: types.Query) bool {
+    fn eql(self: Key, query: types.Query, probes: []const types.CoverageProbe) bool {
         return std.mem.eql(u8, self.family, query.family) and
             optionalStringEql(self.postscript_name, query.postscript_name) and
             optionalStringEql(self.language, query.language) and
@@ -68,7 +72,8 @@ const Key = struct {
             self.required_codepoint == query.required_codepoint and
             self.required_variation_selector == query.required_variation_selector and
             self.opsz == query.opsz and
-            self.max_candidates == query.max_candidates;
+            self.max_candidates == query.max_candidates and
+            coverageProbesEql(self.probes, probes);
     }
 };
 
@@ -105,6 +110,7 @@ pub const Cache = struct {
         generation: u64,
         index_generation: u64,
         query: types.Query,
+        probes: []const types.CoverageProbe,
         owner: anytype,
     ) !types.Resolution {
         if (!query.validCoverage()) return .{
@@ -112,8 +118,8 @@ pub const Cache = struct {
             .candidates = try allocator.alloc(types.Candidate, 0),
             .provider = .metadata_index,
         };
-        if (try cache.get(query, generation, index_generation, allocator)) |hit| return hit;
-        const resolved = try owner.resolveUncachedLocked(owner.allocator, query);
+        if (try cache.get(query, probes, generation, index_generation, allocator)) |hit| return hit;
+        const resolved = try owner.resolveUncachedLocked(owner.allocator, query, probes);
         var resolution = resolved.resolution;
         var shared = resolution.intoShared() catch |err| {
             resolution.deinit();
@@ -121,7 +127,7 @@ pub const Cache = struct {
         };
         errdefer shared.deinit();
         var cache_ref = shared.retain();
-        cache.put(query, generation, resolved.index_generation, cache_ref) catch |err| {
+        cache.put(query, probes, generation, resolved.index_generation, cache_ref) catch |err| {
             cache_ref.deinit();
             return err;
         };
@@ -152,6 +158,7 @@ pub const Cache = struct {
     pub fn get(
         self: *Cache,
         query: types.Query,
+        probes: []const types.CoverageProbe,
         generation: u64,
         index_generation: u64,
         out_allocator: std.mem.Allocator,
@@ -159,7 +166,7 @@ pub const Cache = struct {
         for (self.entries.items) |*entry| {
             if (entry.generation != generation or
                 entry.index_generation != index_generation or
-                !entry.key.eql(query)) continue;
+                !entry.key.eql(query, probes)) continue;
             self.stamp +%= 1;
             entry.stamp = self.stamp;
             self.hits += 1;
@@ -176,11 +183,12 @@ pub const Cache = struct {
     pub fn put(
         self: *Cache,
         query: types.Query,
+        probes: []const types.CoverageProbe,
         generation: u64,
         index_generation: u64,
         resolution: types.Resolution,
     ) !void {
-        var key = try Key.init(self.allocator, query);
+        var key = try Key.init(self.allocator, query, probes);
         errdefer key.deinit();
         if (self.entries.items.len < max_entries) {
             try self.entries.ensureUnusedCapacity(self.allocator, 1);
@@ -221,6 +229,14 @@ fn optionalStringEql(a: ?[]const u8, b: ?[]const u8) bool {
     return std.mem.eql(u8, a.?, b.?);
 }
 
+fn coverageProbesEql(a: []const types.CoverageProbe, b: []const types.CoverageProbe) bool {
+    if (a.len != b.len) return false;
+    for (a, b) |left, right| {
+        if (left.codepoint != right.codepoint or left.variation_selector != right.variation_selector) return false;
+    }
+    return true;
+}
+
 test "query cache owns positive and negative resolutions" {
     var cache = Cache.init(std.testing.allocator);
     defer cache.deinit();
@@ -236,22 +252,22 @@ test "query cache owns positive and negative resolutions" {
         0,
         .fontconfig,
     );
-    try cache.put(query, 1, 0, .{
+    try cache.put(query, &.{}, 1, 0, .{
         .allocator = std.testing.allocator,
         .candidates = candidates,
         .provider = .fontconfig,
     });
-    var hit = (try cache.get(query, 1, 0, std.testing.allocator)).?;
+    var hit = (try cache.get(query, &.{}, 1, 0, std.testing.allocator)).?;
     defer hit.deinit();
     try std.testing.expectEqualStrings("Example Sans", hit.candidates[0].family.?);
 
     const missing_query = types.Query{ .family = "Missing" };
-    try cache.put(missing_query, 1, 0, .{
+    try cache.put(missing_query, &.{}, 1, 0, .{
         .allocator = std.testing.allocator,
         .candidates = try std.testing.allocator.alloc(types.Candidate, 0),
         .provider = .fontconfig,
     });
-    var missing = (try cache.get(missing_query, 1, 0, std.testing.allocator)).?;
+    var missing = (try cache.get(missing_query, &.{}, 1, 0, std.testing.allocator)).?;
     defer missing.deinit();
     try std.testing.expectEqual(@as(usize, 0), missing.candidates.len);
     const stats = cache.stats(1);
@@ -259,7 +275,7 @@ test "query cache owns positive and negative resolutions" {
     try std.testing.expectEqual(@as(usize, 2), stats.cache_entries);
 
     // A new process-wide index generation invalidates every cached query.
-    try std.testing.expect((try cache.get(query, 1, 1, std.testing.allocator)) == null);
+    try std.testing.expect((try cache.get(query, &.{}, 1, 1, std.testing.allocator)) == null);
 }
 
 test "variation sequence query cache keys base selector and nominal resolutions independently" {
@@ -269,28 +285,28 @@ test "variation sequence query cache keys base selector and nominal resolutions 
     const covered = types.Query{ .family = "UVS Cache", .required_codepoint = 0x2764, .required_variation_selector = 0xfe0f };
     var candidates = try a.alloc(types.Candidate, 1);
     candidates[0] = try types.Candidate.init(a, "/fixture/uvs.ttf", "UVS Cache", "UVSCache-Regular", 3, 3, 1, .metadata_index);
-    try cache.put(covered, 1, 5, .{ .allocator = a, .candidates = candidates, .provider = .metadata_index });
+    try cache.put(covered, &.{}, 1, 5, .{ .allocator = a, .candidates = candidates, .provider = .metadata_index });
     var unsupported = covered;
     unsupported.required_variation_selector = 0xfe0e;
-    try cache.put(unsupported, 1, 5, .{ .allocator = a, .candidates = try a.alloc(types.Candidate, 0), .provider = .metadata_index });
-    var hit = (try cache.get(covered, 1, 5, a)).?;
+    try cache.put(unsupported, &.{}, 1, 5, .{ .allocator = a, .candidates = try a.alloc(types.Candidate, 0), .provider = .metadata_index });
+    var hit = (try cache.get(covered, &.{}, 1, 5, a)).?;
     defer hit.deinit();
     try std.testing.expectEqual(@as(usize, 1), hit.candidates.len);
     try std.testing.expectEqual(@as(?u32, 3), hit.candidates[0].face_index);
     try std.testing.expectEqual(@as(u16, 1), hit.candidates[0].named_instance);
-    var negative = (try cache.get(unsupported, 1, 5, a)).?;
+    var negative = (try cache.get(unsupported, &.{}, 1, 5, a)).?;
     defer negative.deinit();
     try std.testing.expectEqual(@as(usize, 0), negative.candidates.len);
     var different_base = covered;
     different_base.required_codepoint = 0x4e2d;
-    try std.testing.expect((try cache.get(different_base, 1, 5, a)) == null);
+    try std.testing.expect((try cache.get(different_base, &.{}, 1, 5, a)) == null);
     var nominal = covered;
     nominal.required_variation_selector = null;
-    try std.testing.expect((try cache.get(nominal, 1, 5, a)) == null);
-    try std.testing.expect((try cache.get(covered, 1, 6, a)) == null);
-    try std.testing.expect((try cache.get(unsupported, 2, 5, a)) == null);
+    try std.testing.expect((try cache.get(nominal, &.{}, 1, 5, a)) == null);
+    try std.testing.expect((try cache.get(covered, &.{}, 1, 6, a)) == null);
+    try std.testing.expect((try cache.get(unsupported, &.{}, 2, 5, a)) == null);
     var fail = std.testing.FailingAllocator.init(a, .{ .fail_index = 0 });
-    var retained = (try cache.get(covered, 1, 5, fail.allocator())).?;
+    var retained = (try cache.get(covered, &.{}, 1, 5, fail.allocator())).?;
     defer retained.deinit();
     try std.testing.expect(hit.shared == retained.shared);
     try std.testing.expectEqual(@as(usize, 0), fail.allocations);

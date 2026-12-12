@@ -16,5 +16,12 @@ test "variation sequence published API retains selector and rejects invalid cove
     var missing = try discovery.resolveQuery(std.testing.allocator, .{ .family = "", .required_variation_selector = 0xfe0f });
     defer missing.deinit();
     try std.testing.expectEqual(@as(usize, 0), missing.candidates.len);
+    const probes = [_]fontz.CoverageProbe{
+        .{ .codepoint = 0x4e2d, .variation_selector = 0xe0100 },
+        .{ .codepoint = 0xd800 },
+    };
+    var invalid_grapheme = try discovery.resolveQueryWithCoverage(std.testing.allocator, .{ .family = "" }, &probes);
+    defer invalid_grapheme.deinit();
+    try std.testing.expectEqual(@as(usize, 0), invalid_grapheme.candidates.len);
     try std.testing.expectEqual(@as(u64, 0), discovery.stats().coverage_file_opens);
 }

@@ -24,6 +24,16 @@ pub const Style = enum {
     oblique,
 };
 
+/// A nominal Unicode scalar or the base and selector of a variation sequence.
+pub const CoverageProbe = struct {
+    codepoint: u21,
+    variation_selector: ?u21 = null,
+
+    pub fn valid(self: CoverageProbe) bool {
+        return @import("variation.zig").validCoverage(self.codepoint, self.variation_selector);
+    }
+};
+
 /// Descriptor for one system-font lookup.
 ///
 /// `family` is a CSS `font-family` list (`"Noto Sans", sans-serif`), not a

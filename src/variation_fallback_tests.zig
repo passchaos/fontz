@@ -40,7 +40,7 @@ pub fn exerciseBuilder(builder: anytype) !void {
         .{ .base = 0x4e2d, .selector = null, .count = 0 },
     };
     for (cases) |case| {
-        var result = try builder(&discovery, a, &paths, false, .{ .family = "Fallback UVS", .required_codepoint = case.base, .required_variation_selector = case.selector });
+        var result = try builder(&discovery, a, &paths, false, .{ .family = "Fallback UVS", .required_codepoint = case.base, .required_variation_selector = case.selector }, &.{});
         defer result.deinit();
         try std.testing.expectEqual(case.count, result.candidates.len);
         if (case.count == 1) {
@@ -50,13 +50,21 @@ pub fn exerciseBuilder(builder: anytype) !void {
     }
     try std.testing.expectEqual(@as(u64, 2), discovery.stats().coverage_file_opens);
     try std.testing.expectEqual(@as(u64, 10), discovery.stats().coverage_read_calls);
+    const nominal_query = types.Query{ .family = "Fallback UVS", .required_codepoint = 0x2764 };
+    var combined = try builder(&discovery, a, &paths, false, nominal_query, &.{.{ .codepoint = 0x4e2d, .variation_selector = 0xe0100 }});
+    defer combined.deinit();
+    try std.testing.expectEqual(@as(usize, 1), combined.candidates.len);
+    try std.testing.expectEqualStrings(variant_path, combined.candidates[0].path);
+    var missing = try builder(&discovery, a, &paths, false, nominal_query, &.{.{ .codepoint = 'x' }});
+    defer missing.deinit();
+    try std.testing.expectEqual(@as(usize, 0), missing.candidates.len);
     const before = discovery.stats();
     for ([_]types.Query{
         .{ .family = "Fallback UVS", .required_variation_selector = 0xfe0f },
         .{ .family = "Fallback UVS", .required_codepoint = 0x2764, .required_variation_selector = 0xfe10 },
         .{ .family = "Fallback UVS", .required_codepoint = 0xd800, .required_variation_selector = 0xfe0f },
     }) |query| {
-        var invalid = try builder(&discovery, a, &paths, false, query);
+        var invalid = try builder(&discovery, a, &paths, false, query, &.{});
         defer invalid.deinit();
         try std.testing.expectEqual(@as(usize, 0), invalid.candidates.len);
     }
@@ -67,9 +75,9 @@ pub fn exerciseBuilder(builder: anytype) !void {
     var failing = std.testing.FailingAllocator.init(a, .{ .fail_index = 0 });
     discovery.coverage = @import("metadata/coverage_cache.zig").Cache.init(failing.allocator());
     const sequence = types.Query{ .family = "Fallback UVS", .required_codepoint = 0x4e2d, .required_variation_selector = 0xe0100 };
-    try std.testing.expectError(error.OutOfMemory, builder(&discovery, a, &paths, false, sequence));
+    try std.testing.expectError(error.OutOfMemory, builder(&discovery, a, &paths, false, sequence, &.{}));
     failing.fail_index = std.math.maxInt(usize);
-    var retried = try builder(&discovery, a, &paths, false, sequence);
+    var retried = try builder(&discovery, a, &paths, false, sequence, &.{});
     defer retried.deinit();
     try std.testing.expectEqual(@as(usize, 1), retried.candidates.len);
 }

@@ -93,6 +93,18 @@ pub const Discovery = struct {
         allocator: std.mem.Allocator,
         query: types.Query,
     ) !types.Resolution {
+        return self.resolveWithCoverage(allocator, query, &.{});
+    }
+
+    /// The public wrapper promotes the first probe to the query coverage
+    /// fields when the descriptor has no coverage constraint of its own.
+    pub fn resolveWithCoverage(
+        self: *Discovery,
+        allocator: std.mem.Allocator,
+        query: types.Query,
+        probes: []const types.CoverageProbe,
+    ) !types.Resolution {
+        std.debug.assert(probes.len == 0 or query.required_codepoint != null);
         if (!query.validCoverage()) return emptyResolution(allocator);
         self.mutex.lockUncancelable(std.Options.debug_io);
         defer self.mutex.unlock(std.Options.debug_io);
@@ -102,6 +114,7 @@ pub const Discovery = struct {
             self.generation_value,
             metadata_index.generation(),
             query,
+            probes,
             self,
         );
     }
@@ -163,6 +176,27 @@ pub const Discovery = struct {
         return self.coverage.coversVariationSequence(std.Options.debug_io, path, face_index, base, selector, metadata_index.generation());
     }
 
+    /// All probes for one fallback face share the owner lock and cache epoch.
+    pub fn coversFallback(
+        self: *Discovery,
+        face: fallback_paths.CandidatePath,
+        primary: types.CoverageProbe,
+        probes: []const types.CoverageProbe,
+    ) !bool {
+        const io = std.Options.debug_io;
+        self.mutex.lockUncancelable(io);
+        defer self.mutex.unlock(io);
+        const filter = coverage_filter.Filter{
+            .cache = &self.coverage,
+            .io = io,
+            .codepoint = primary.codepoint,
+            .variation_selector = primary.variation_selector,
+            .probes = probes,
+            .epoch = metadata_index.generation(),
+        };
+        return filter.accept(face);
+    }
+
     /// Builds the metadata index ahead of the first query. Safe to call from a
     /// background worker. Owner configuration reads serialize with refresh;
     /// cold catalog builds serialize across owners.
@@ -199,7 +233,7 @@ pub const Discovery = struct {
     ) !types.Resolution {
         self.mutex.lockUncancelable(std.Options.debug_io);
         defer self.mutex.unlock(std.Options.debug_io);
-        return (try self.resolveUncachedLocked(allocator, query)).resolution;
+        return (try self.resolveUncachedLocked(allocator, query, &.{})).resolution;
     }
 
     /// Internal cache callback. The caller must hold this owner's mutex.
@@ -207,6 +241,7 @@ pub const Discovery = struct {
         self: *Discovery,
         allocator: std.mem.Allocator,
         query: types.Query,
+        probes: []const types.CoverageProbe,
     ) !query_cache.EpochResolution {
         if (!query.validCoverage() or query.max_candidates == 0) return .{
             .resolution = try emptyResolution(allocator),
@@ -221,19 +256,20 @@ pub const Discovery = struct {
         const hinted = hintQuery(query);
         var lease = metadata_index.acquireRead(io, options);
         defer lease.deinit();
-        const face = if (query.required_codepoint) |codepoint| blk: {
-            const filter = coverage_filter.Filter{
-                .cache = &self.coverage,
-                .io = io,
-                .codepoint = codepoint,
-                .variation_selector = query.required_variation_selector,
-                .epoch = lease.epoch,
-            };
+        const coverage: ?coverage_filter.Filter = if (query.required_codepoint) |codepoint| .{
+            .cache = &self.coverage,
+            .io = io,
+            .codepoint = codepoint,
+            .variation_selector = query.required_variation_selector,
+            .probes = probes,
+            .epoch = lease.epoch,
+        } else null;
+        const face = if (coverage) |*filter| blk: {
             // Script hints must not discard the authored family list or user
             // generic mappings. Try them only after the full stack lacks proof.
-            if (try lease.findFaceFiltered(allocator, query, options, &filter)) |selected| break :blk selected;
+            if (try lease.findFaceFiltered(allocator, query, options, filter)) |selected| break :blk selected;
             if (query.postscript_name != null or std.mem.eql(u8, query.family, hinted.family)) break :blk null;
-            break :blk try lease.findFaceFiltered(allocator, hinted, options, &filter);
+            break :blk try lease.findFaceFiltered(allocator, hinted, options, filter);
         } else lease.findFace(hinted, options);
         concurrency_hooks.fire(.face_selected, lease.epoch);
 
@@ -269,14 +305,7 @@ pub const Discovery = struct {
         for (fallback_paths.forQuery(query)) |fallback| {
             if (candidates.items.len >= query.max_candidates) break;
             if (!pathExists(fallback.path)) continue;
-            if (query.required_codepoint) |codepoint| {
-                const filter = coverage_filter.Filter{
-                    .cache = &self.coverage,
-                    .io = io,
-                    .codepoint = codepoint,
-                    .variation_selector = query.required_variation_selector,
-                    .epoch = lease.epoch,
-                };
+            if (coverage) |*filter| {
                 if (!try filter.accept(fallback)) continue;
             }
             if (containsCandidate(candidates.items, fallback.path, fallback.face_index)) continue;

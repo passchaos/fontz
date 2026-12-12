@@ -18,6 +18,7 @@ pub const Role = types.Role;
 pub const Provider = types.Provider;
 pub const Style = types.Style;
 pub const Query = types.Query;
+pub const CoverageProbe = types.CoverageProbe;
 pub const Candidate = types.Candidate;
 pub const Resolution = types.Resolution;
 pub const DiscoveryStats = types.DiscoveryStats;
@@ -94,14 +95,36 @@ pub const Discovery = struct {
         allocator: std.mem.Allocator,
         query: Query,
     ) !Resolution {
-        if (!query.validCoverage()) return .{
+        return self.resolveQueryWithCoverage(allocator, query, &.{});
+    }
+
+    /// An eligible face must cover every supplied probe as well as any
+    /// coverage constraint in the query. The caller supplies probes for a
+    /// grapheme after segmentation and any shaping-specific preprocessing.
+    /// When the query has no coverage constraint, the first probe also guides
+    /// script fallback routing. Invalid probes return an empty resolution
+    /// without catalog or font-file IO.
+    pub fn resolveQueryWithCoverage(
+        self: *Discovery,
+        allocator: std.mem.Allocator,
+        query: Query,
+        probes: []const CoverageProbe,
+    ) !Resolution {
+        if (!query.validCoverage() or !validCoverageProbes(probes)) return .{
             .allocator = allocator,
             .candidates = try allocator.alloc(Candidate, 0),
             .provider = .metadata_index,
         };
-        var platform_query = query;
-        if (query.family.len == 0) {
-            if (query.required_codepoint) |codepoint| {
+        var routed_query = query;
+        var remaining_probes = probes;
+        if (query.required_codepoint == null and probes.len != 0) {
+            routed_query.required_codepoint = probes[0].codepoint;
+            routed_query.required_variation_selector = probes[0].variation_selector;
+            remaining_probes = probes[1..];
+        }
+        var platform_query = routed_query;
+        if (routed_query.family.len == 0) {
+            if (routed_query.required_codepoint) |codepoint| {
                 if (fallback_paths.roleForCodepoint(codepoint)) |role| {
                     platform_query.family = switch (role) {
                         .emoji => "emoji",
@@ -111,10 +134,10 @@ pub const Discovery = struct {
                 }
             }
         }
-        var resolution = try self.platform.resolve(allocator, platform_query);
+        var resolution = try self.platform.resolveWithCoverage(allocator, platform_query, remaining_probes);
         if (resolution.candidates.len == 0) {
             resolution.deinit();
-            return try fallbackResolutionForQuery(&self.platform, allocator, query);
+            return try fallbackResolutionForQuery(&self.platform, allocator, routed_query, remaining_probes);
         }
         return resolution;
     }
@@ -168,6 +191,13 @@ pub const Discovery = struct {
         return .{ .context = self, .vtable = &service_vtable };
     }
 };
+
+fn validCoverageProbes(probes: []const CoverageProbe) bool {
+    for (probes) |probe| {
+        if (!probe.valid()) return false;
+    }
+    return true;
+}
 
 const service_vtable = Service.VTable{
     .resolve = serviceResolve,
@@ -247,16 +277,17 @@ fn fallbackResolution(
         query.weight,
         query.style,
     );
-    return buildFallbackResolution(discovery, allocator, candidates, role == .monospace, query);
+    return buildFallbackResolution(discovery, allocator, candidates, role == .monospace, query, &.{});
 }
 
 fn fallbackResolutionForQuery(
     discovery: *PlatformDiscovery,
     allocator: std.mem.Allocator,
     query: Query,
+    probes: []const CoverageProbe,
 ) !Resolution {
     const candidates = fallback_paths.forQuery(query);
-    return buildFallbackResolution(discovery, allocator, candidates, false, query);
+    return buildFallbackResolution(discovery, allocator, candidates, false, query, probes);
 }
 
 fn buildFallbackResolution(
@@ -265,6 +296,7 @@ fn buildFallbackResolution(
     candidates: []const fallback_paths.CandidatePath,
     monospaced: bool,
     query: Query,
+    probes: []const CoverageProbe,
 ) !Resolution {
     var output: std.ArrayList(Candidate) = .empty;
     errdefer {
@@ -278,16 +310,11 @@ fn buildFallbackResolution(
     };
     const family_hint = firstFamily(query.family);
     for (candidates) |candidate| {
+        if (output.items.len >= query.max_candidates) break;
         if (!pathExists(candidate.path)) continue;
         if (query.required_codepoint) |codepoint| {
-            const covered = if (query.required_variation_selector) |selector|
-                discovery.coversVariationSequence(candidate.path, candidate.face_index, codepoint, selector)
-            else
-                discovery.coversCodepoint(candidate.path, candidate.face_index, codepoint);
-            if (!(covered catch |err| switch (err) {
-                error.OutOfMemory => return err,
-                else => false,
-            })) continue;
+            const primary = CoverageProbe{ .codepoint = codepoint, .variation_selector = query.required_variation_selector };
+            if (!try discovery.coversFallback(candidate, primary, probes)) continue;
         }
         var resolved = try Candidate.init(
             allocator,
@@ -371,7 +398,7 @@ test "fallback resolution returns existing deterministic paths" {
     defer discovery.deinit();
     var resolution = try fallbackResolutionForQuery(&discovery, std.testing.allocator, .{
         .family = "monospace",
-    });
+    }, &.{});
     defer resolution.deinit();
     for (resolution.candidates) |candidate| {
         try std.testing.expect(pathExists(candidate.path));
@@ -404,7 +431,7 @@ test "coverage fallback construction reuses the provider table for different que
         var resolution = try buildFallbackResolution(&discovery, allocator, &paths, false, .{
             .family = "Coverage Sans",
             .required_codepoint = codepoint,
-        });
+        }, &.{});
         defer resolution.deinit();
         try std.testing.expectEqual(@as(usize, if (codepoint == 'b') 0 else 1), resolution.candidates.len);
     }
