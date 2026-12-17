@@ -212,8 +212,12 @@ pub const Cache = struct {
         if (self.limits.entries == 0 or bytes > self.limits.bytes) return false;
         const owned_path = try self.allocator.dupe(u8, path);
         errdefer self.allocator.free(owned_path);
-        if (self.entries.capacity < self.limits.entries) {
-            try self.entries.ensureTotalCapacityPrecise(self.allocator, self.limits.entries);
+        if (self.entries.items.len == self.entries.capacity) {
+            const target = @min(
+                self.limits.entries,
+                @max(self.entries.items.len + 1, self.entries.items.len * 2),
+            );
+            try self.entries.ensureTotalCapacityPrecise(self.allocator, target);
         }
         while (self.entries.items.len >= self.limits.entries or
             self.resident_bytes > self.limits.bytes - bytes)

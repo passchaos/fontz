@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-12-18T01:24:00+08:00",
+  "base_commit": "016ade5792c21d55f710677a1045270049dca980",
+  "working_tree_changes": [
+    "src/metadata/cmap_plan.zig",
+    "src/metadata/coverage_cache.zig"
+  ],
+  "source_sha256": {
+    "src/metadata/cmap_plan.zig": "47a83f9ffa4652a295031637abd47fb3ca9aedae593d2a410b65f0cb4ddab8ed",
+    "src/metadata/coverage_cache.zig": "42ff5cae160b2af6f21b67145926cb10866c1485c8e45bc44a2a1846e45a3344"
+  },
+  "gates": [
+    { "step": "zig build test Debug", "result": "17/17 steps, 172/172 tests passed" },
+    { "step": "zig build test ReleaseFast", "result": "17/17 steps, 172/172 tests passed" },
+    { "step": "cmap-lookup-bench A/B format12 x3", "result": "warm_ns_per_query median 261.17 -> 189.81 (1.376x); checksum 2378987732992 unchanged; cache_allocated_bytes 397383 -> 394439" },
+    { "step": "cmap-lookup-bench A/B format13 x3", "result": "warm_ns_per_query median 258.08 -> 187.80 (1.374x); checksum 2378987732992 unchanged; cache_allocated_bytes 397383 -> 394439" }
+  ]
+}
