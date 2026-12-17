@@ -16,7 +16,7 @@ pub fn selectFiltered(
 ) !?*const Face {
     const preferred = selectBestFace(Face, faces, indices, query) orelse return null;
     if (try filter.accept(preferred)) return preferred;
-    var buffer: [64]u32 = undefined;
+    var buffer: [512]u32 = undefined;
     const eligible = if (indices.len <= buffer.len)
         buffer[0..indices.len]
     else
@@ -53,6 +53,7 @@ pub fn selectBestFace(
         if (face.stretch != stretch or face.style != style or face.weight != weight) continue;
         if (query.opsz) |requested| {
             const score = opszScore(Face, face, requested);
+            if (score == 0) return face;
             if (best == null or score < best_score) {
                 best = face;
                 best_score = score;
@@ -76,38 +77,28 @@ fn opszScore(comptime Face: type, face: *const Face, requested: f32) f32 {
 }
 
 fn matchingStretch(comptime Face: type, faces: []const Face, indices: []const u32, requested: u16) ?u16 {
-    for (indices) |index| {
-        if (index < faces.len and faces[index].stretch == requested) return requested;
-    }
-    if (requested <= 100) {
-        var below: ?u16 = null;
-        for (indices) |index| {
-            if (index >= faces.len) continue;
-            const value = faces[index].stretch;
-            if (value < requested and (below == null or value > below.?)) below = value;
-        }
-        if (below) |value| return value;
-        var above: ?u16 = null;
-        for (indices) |index| {
-            if (index >= faces.len) continue;
-            const value = faces[index].stretch;
-            if (value > requested and (above == null or value < above.?)) above = value;
-        }
-        return above;
-    }
+    var exact = false;
+    var below: ?u16 = null;
     var above: ?u16 = null;
     for (indices) |index| {
         if (index >= faces.len) continue;
         const value = faces[index].stretch;
-        if (value > requested and (above == null or value < above.?)) above = value;
+        if (value == requested) {
+            exact = true;
+            break;
+        }
+        if (value < requested) {
+            if (below == null or value > below.?) below = value;
+        } else if (above == null or value < above.?) {
+            above = value;
+        }
+    }
+    if (exact) return requested;
+    if (requested <= 100) {
+        if (below) |value| return value;
+        return above;
     }
     if (above) |value| return value;
-    var below: ?u16 = null;
-    for (indices) |index| {
-        if (index >= faces.len) continue;
-        const value = faces[index].stretch;
-        if (value < requested and (below == null or value > below.?)) below = value;
-    }
     return below;
 }
 
@@ -148,6 +139,7 @@ fn matchingWeight(
         const face = &faces[index];
         if (face.stretch != stretch or face.style != style) continue;
         const rank = weightRank(face.weight, requested);
+        if (rank == 0) return face.weight;
         if (rank < best_rank) {
             best = face.weight;
             best_rank = rank;

@@ -1,0 +1,23 @@
+{
+  "recorded_at": "2026-12-17T20:16:15+08:00",
+  "base_commit": "77f66bbba4cbc76a1bc4ffe934ec70ad943f2260",
+  "working_tree_changes": [
+    "src/metadata/matching.zig",
+    "src/metadata/index.zig",
+    "src/coverage_matching_tests.zig",
+    "src/matching_bench.zig",
+    "build.zig"
+  ],
+  "source_sha256": {
+    "src/metadata/matching.zig": "10b45a4202cc9dc025252a26c1ebd5cd61884a301f6abbf81622b82038698947",
+    "src/metadata/index.zig": "99c45c568d77396d0edfea5fa5417e703f23ce06668e2cd696e68535ba2a5a88",
+    "src/coverage_matching_tests.zig": "f1bdfaa778dff368efb6863a87752d5e6ec4bcfe6a0a5aaefc54f56908593884",
+    "src/matching_bench.zig": "f284e8cd7aa4acf0c2621dda262fe7974dac49b4030ef5dec4843dec42bbc9ac",
+    "build.zig": "86c1b82168d73e229a7bcb6a254f6718f610aad426e3272f50e4af8b3cd3a386"
+  },
+  "gates": [
+    { "step": "zig build test (Debug)", "result": "17/17 steps, 172/172 tests" },
+    { "step": "zig build test (ReleaseFast)", "result": "17/17 steps, 172/172 tests" },
+    { "step": "bench-matching A/B/B/A x2 (ReleaseFast, 200000 iterations)", "result": "best_ns_per_iter 351.04-393.90 -> 294.81-325.36; filtered_ns_per_iter 511.12-555.92 -> 387.57-470.90; checksum=7102490902447049152 unchanged" }
+  ]
+}

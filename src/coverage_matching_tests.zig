@@ -551,10 +551,10 @@ const ScreeningFilter = struct {
 };
 
 test "coverage matching OOM frees large eligibility lists on filter errors" {
-    var faces: [65]index.Face = undefined;
-    var indices: [65]u32 = undefined;
+    var faces: [513]index.Face = undefined;
+    var indices: [513]u32 = undefined;
     for (&faces, &indices, 0..) |*face, *face_index, number| {
-        face.* = .{ .path = "/fixture.ttf", .family = "Fixture Alpha", .subfamily = "Regular", .weight = if (number == 64) 400 else 700 };
+        face.* = .{ .path = "/fixture.ttf", .family = "Fixture Alpha", .subfamily = "Regular", .weight = if (number == 512) 400 else 700 };
         face_index.* = @intCast(number);
     }
     var fail_alloc = std.testing.FailingAllocator.init(allocator, .{ .fail_index = 0 });
@@ -568,7 +568,7 @@ test "coverage matching OOM frees large eligibility lists on filter errors" {
     try std.testing.expectEqual(tracked.allocated_bytes, tracked.freed_bytes);
     filter = .{};
     const selected = (try matching.selectFiltered(index.Face, tracked.allocator(), &faces, &indices, .{ .family = "Fixture Alpha", .weight = 700 }, &filter)).?;
-    try std.testing.expect(selected == &faces[64]);
+    try std.testing.expect(selected == &faces[512]);
     try std.testing.expectEqual(faces.len, filter.calls);
     try std.testing.expectEqual(tracked.allocated_bytes, tracked.freed_bytes);
 }

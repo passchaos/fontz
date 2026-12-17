@@ -181,8 +181,12 @@ pub const ReadLease = struct {
         if (!query.validCoverage() or query.postscript_name != null) return null;
         const snapshot = self.snapshot orelse return null;
         const faces = snapshot.payload.faces;
-        const indices = try allocator.alloc(u32, faces.len);
-        defer allocator.free(indices);
+        var buffer: [512]u32 = undefined;
+        const indices = if (faces.len <= buffer.len)
+            buffer[0..faces.len]
+        else
+            try allocator.alloc(u32, faces.len);
+        defer if (faces.len > buffer.len) allocator.free(indices);
         var count: usize = 0;
         for (faces, 0..) |face, face_index| {
             if (isHiddenFamilyName(face.family)) continue;

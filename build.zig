@@ -99,6 +99,21 @@ pub fn build(b: *std.Build) void {
     );
     discovery_bench_step.dependOn(&run_discovery_bench.step);
 
+    const matching_bench = b.addExecutable(.{
+        .name = "matching-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/matching_bench.zig"),
+            .target = target,
+            .optimize = .ReleaseFast,
+        }),
+    });
+    const run_matching_bench = b.addRunArtifact(matching_bench);
+    if (b.args) |args| run_matching_bench.addArgs(args) else run_matching_bench.addArgs(&.{
+        "--json=zig-out/matching_bench.json",
+    });
+    const matching_bench_step = b.step("bench-matching", "Benchmark CSS face matching and filtered fallback selection");
+    matching_bench_step.dependOn(&run_matching_bench.step);
+
     const variation_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/variation_sequence_tests.zig"),
