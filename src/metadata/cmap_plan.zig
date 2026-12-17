@@ -4,8 +4,8 @@ const cmap = @import("cmap.zig");
 const unicode = @import("../variation.zig");
 
 pub const Order = enum { unprepared, fallback, ordered };
-const bucket_width: u32 = 1 << 12;
-const bucket_count: usize = 272;
+const bucket_width: u32 = 1 << 9;
+const bucket_count: usize = 2176;
 
 pub const Plan = struct {
     offset: u32 = 0,
@@ -14,7 +14,7 @@ pub const Plan = struct {
     order: Order = .unprepared,
     bucket_first: [bucket_count]u32 = @splat(0),
 
-    pub fn covers(self: Plan, comptime counted: bool, bytes: []const u8, cp: u21, work: ?*cmap.WorkStats) bool {
+    pub fn covers(self: *const Plan, comptime counted: bool, bytes: []const u8, cp: u21, work: ?*cmap.WorkStats) bool {
         if (self.order != .ordered) return if (counted) cmap.tableCoversCounted(bytes, cp, work.?) else cmap.tableCovers(bytes, cp);
         if (!unicode.isScalar(cp)) return false;
         if (counted) work.?.binary_queries += 1;
