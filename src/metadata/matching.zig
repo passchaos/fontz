@@ -44,23 +44,32 @@ pub fn selectBestFace(
     if (indices.len == 0) return null;
     const stretch = matchingStretch(Face, faces, indices, query.stretch) orelse return null;
     const style = matchingStyle(Face, faces, indices, stretch, query.style) orelse return null;
-    const weight = matchingWeight(Face, faces, indices, stretch, style, query.weight) orelse return null;
+    if (query.opsz == null) {
+        const weight = matchingWeight(Face, faces, indices, stretch, style, query.weight) orelse return null;
+        for (indices) |index| {
+            if (index >= faces.len) continue;
+            const face = &faces[index];
+            if (face.stretch == stretch and face.style == style and face.weight == weight) return face;
+        }
+        return null;
+    }
+    const requested_opsz = query.opsz.?;
     var best: ?*const Face = null;
+    var best_rank: u32 = std.math.maxInt(u32);
     var best_score: f32 = std.math.inf(f32);
     for (indices) |index| {
         if (index >= faces.len) continue;
         const face = &faces[index];
-        if (face.stretch != stretch or face.style != style or face.weight != weight) continue;
-        if (query.opsz) |requested| {
-            const score = opszScore(Face, face, requested);
-            if (score == 0) return face;
-            if (best == null or score < best_score) {
-                best = face;
-                best_score = score;
-            }
-        } else {
-            return face;
+        if (face.stretch != stretch or face.style != style) continue;
+        const rank = weightRank(face.weight, query.weight);
+        if (rank > best_rank) continue;
+        const score = opszScore(Face, face, requested_opsz);
+        if (rank < best_rank or best == null or score < best_score) {
+            best = face;
+            best_rank = rank;
+            best_score = score;
         }
+        if (rank == 0 and best_score == 0) return face;
     }
     return best;
 }
