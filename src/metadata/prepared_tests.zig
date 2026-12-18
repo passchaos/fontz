@@ -112,7 +112,7 @@ test "prepared cmap truncated tables malformed records and subtable preference a
     std.mem.writeInt(u16, bmp[18..20], 2, .big);
     std.mem.writeInt(u16, bmp[26..28], 'Z', .big);
     std.mem.writeInt(u16, bmp[30..32], 'A', .big);
-    try equivalent(&bmp, .fallback);
+    try equivalent(&bmp, .ordered);
     try std.testing.expect(cmap.tableCovers(&bmp, 'A'));
     // A higher-scoring format13 wins even when its glyph is zero; do not fall
     // through to another nonzero format12 subtable.
@@ -282,4 +282,72 @@ test "prepared cmap UVS uses strict nominal path and lazy maxp independently of 
     try std.testing.expect(try cache.coversCodepoint(io, path, 0, 0x2764, 2));
     try std.testing.expect(try cache.coversCodepoint(io, path, 0, 0x2764, 2));
     try std.testing.expect(!try cache.coversVariationSequence(io, path, 0, 0x2764, 0xfe0f, 2));
+}
+
+fn buildFormat4Cmap(allocator: std.mem.Allocator, seg_count: usize) ![]u8 {
+    const subtable_len = 16 + seg_count * 8;
+    const bytes = try allocator.alloc(u8, 12 + subtable_len);
+    @memset(bytes, 0);
+    std.mem.writeInt(u16, bytes[2..4], 1, .big);
+    std.mem.writeInt(u16, bytes[4..6], 3, .big);
+    std.mem.writeInt(u16, bytes[6..8], 1, .big);
+    std.mem.writeInt(u32, bytes[8..12], 12, .big);
+    const table = bytes[12..];
+    std.mem.writeInt(u16, table[0..2], 4, .big);
+    std.mem.writeInt(u16, table[2..4], @intCast(subtable_len), .big);
+    std.mem.writeInt(u16, table[6..8], @intCast(seg_count * 2), .big);
+    const end_codes = 14;
+    const start_codes = end_codes + seg_count * 2 + 2;
+    const id_deltas = start_codes + seg_count * 2;
+    const id_range_offsets = id_deltas + seg_count * 2;
+    for (0..seg_count) |index| {
+        const start: u16 = @intCast(0x20 + index * 32);
+        const end: u16 = start + 15;
+        std.mem.writeInt(u16, table[end_codes + index * 2 ..][0..2], end, .big);
+        std.mem.writeInt(u16, table[start_codes + index * 2 ..][0..2], start, .big);
+        std.mem.writeInt(u16, table[id_deltas + index * 2 ..][0..2], 0, .big);
+        std.mem.writeInt(u16, table[id_range_offsets + index * 2 ..][0..2], 0, .big);
+    }
+    return bytes;
+}
+
+test "prepared cmap format4 sorted segments preserve raw coverage and bound visits" {
+    const table = try buildFormat4Cmap(a, 1024);
+    defer a.free(table);
+    try equivalent(table, .ordered);
+    const plan = plans.prepare(false, table, null);
+    try std.testing.expectEqual(@as(u16, 4), plan.format);
+    for ([_]u21{ 0, 0x1f, 0x20, 0x2f, 0x30, 0x100, 0xffff, 0x10000, 0x10ffff }) |cp| {
+        var work: cmap.WorkStats = .{};
+        try std.testing.expectEqual(cmap.tableCovers(table, cp), plan.covers(true, table, cp, &work));
+        try std.testing.expect(work.binary_queries <= 1);
+        try std.testing.expect(work.group_visits <= 12);
+    }
+    // Non-monotonic end codes must retain the original linear first match.
+    std.mem.writeInt(u16, table[12 + 14 + 2 ..][0..2], 0, .big);
+    try equivalent(table, .fallback);
+}
+
+test "prepared cmap format4 glyphIdArray offsets agree with raw" {
+    var cmap_bytes = [_]u8{0} ** (12 + 30);
+    std.mem.writeInt(u16, cmap_bytes[2..4], 1, .big);
+    std.mem.writeInt(u16, cmap_bytes[4..6], 3, .big);
+    std.mem.writeInt(u16, cmap_bytes[6..8], 1, .big);
+    std.mem.writeInt(u32, cmap_bytes[8..12], 12, .big);
+    const table = cmap_bytes[12..];
+    std.mem.writeInt(u16, table[0..2], 4, .big);
+    std.mem.writeInt(u16, table[2..4], 30, .big);
+    std.mem.writeInt(u16, table[6..8], 2, .big);
+    std.mem.writeInt(u16, table[14..16], 'C', .big);
+    std.mem.writeInt(u16, table[18..20], 'A', .big);
+    std.mem.writeInt(u16, table[20..22], 0, .big);
+    std.mem.writeInt(u16, table[22..24], 2, .big);
+    std.mem.writeInt(u16, table[24..26], 5, .big);
+    std.mem.writeInt(u16, table[26..28], 0, .big);
+    std.mem.writeInt(u16, table[28..30], 7, .big);
+    try equivalent(&cmap_bytes, .ordered);
+    const plan = plans.prepare(false, &cmap_bytes, null);
+    try std.testing.expect(plan.covers(false, &cmap_bytes, 'A', null));
+    try std.testing.expect(!plan.covers(false, &cmap_bytes, 'B', null));
+    try std.testing.expect(plan.covers(false, &cmap_bytes, 'C', null));
 }
