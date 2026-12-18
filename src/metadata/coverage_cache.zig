@@ -9,6 +9,7 @@ const cmap = @import("cmap.zig");
 const cmap_plan = @import("cmap_plan.zig");
 const variation_plan = @import("cmap_variation_plan.zig");
 const variation_mapping = @import("cmap_variation.zig");
+const CoverageProbe = @import("../types.zig").CoverageProbe;
 
 /// Benchmark preparation separately from the existing public cache driver.
 pub fn prepareScalarPlan(bytes: []const u8) cmap_plan.Plan {
@@ -162,6 +163,7 @@ pub const Cache = struct {
         }
         self.stamp += 1;
         for (self.entries.items) |*entry| {
+            if (counted) work.?.cache_entry_visits += 1;
             if (entry.face_index != face_index or !std.mem.eql(u8, entry.path, path)) continue;
             self.hits += 1;
             entry.stamp = self.stamp;
@@ -187,6 +189,96 @@ pub const Cache = struct {
         }
         self.misses += 1;
         return @call(.never_inline, coldCover, .{ self, counted, io, path, face_index, codepoint, selector, work });
+    }
+
+    /// Validate the primary probe and remaining probes in order. A cached
+    /// entry stays stable while querying it: no eviction/append occurs, and
+    /// the provider mutex protects this complete operation.
+    pub fn coversProbes(self: *Cache, io: std.Io, path: []const u8, face_index: u32, first: CoverageProbe, rest: []const CoverageProbe, generation: u64) !bool {
+        if (rest.len == 0) return self.covers(false, io, path, face_index, first.codepoint, first.variation_selector, generation, null);
+        return self.coversProbesImpl(false, io, path, face_index, first, rest, generation, null);
+    }
+
+    pub fn coversProbesCounted(self: *Cache, io: std.Io, path: []const u8, face_index: u32, first: CoverageProbe, rest: []const CoverageProbe, generation: u64, work: *cmap.WorkStats) !bool {
+        if (rest.len == 0) return self.covers(true, io, path, face_index, first.codepoint, first.variation_selector, generation, work);
+        return self.coversProbesImpl(true, io, path, face_index, first, rest, generation, work);
+    }
+
+    fn coversProbesImpl(self: *Cache, comptime counted: bool, io: std.Io, path: []const u8, face_index: u32, first: CoverageProbe, rest: []const CoverageProbe, generation: u64, work: ?*cmap.WorkStats) !bool {
+        if (!first.valid()) return false;
+        self.touch(generation);
+        var target: ?*Entry = null;
+        for (self.entries.items) |*entry| {
+            if (counted) work.?.cache_entry_visits += 1;
+            if (entry.face_index == face_index and std.mem.eql(u8, entry.path, path)) {
+                target = entry;
+                break;
+            }
+        }
+        if (target) |entry| {
+            self.hits += 1;
+            entry.stamp = self.stamp;
+            if (!try self.queryEntry(counted, io, entry, path, face_index, first.codepoint, first.variation_selector, work)) return false;
+        } else {
+            self.misses += 1;
+            if (!try @call(.never_inline, coldCover, .{ self, counted, io, path, face_index, first.codepoint, first.variation_selector, work })) return false;
+            // Successful installation appends the queried entry. Best-effort
+            // installation may fail or be disabled; keep the original driver
+            // in that case rather than holding an uncached borrowed table.
+            if (self.entries.items.len != 0) {
+                const last = &self.entries.items[self.entries.items.len - 1];
+                if (counted) work.?.cache_entry_visits += 1;
+                if (last.face_index == face_index and std.mem.eql(u8, last.path, path)) target = last;
+            }
+        }
+        if (target) |entry| {
+            for (rest) |probe| {
+                if (!probe.valid()) return false;
+                self.touch(generation);
+                self.hits += 1;
+                entry.stamp = self.stamp;
+                if (!try self.queryEntry(counted, io, entry, path, face_index, probe.codepoint, probe.variation_selector, work)) return false;
+            }
+        } else {
+            for (rest) |probe| {
+                if (!try self.covers(counted, io, path, face_index, probe.codepoint, probe.variation_selector, generation, work)) return false;
+            }
+        }
+        return true;
+    }
+
+    inline fn touch(self: *Cache, generation: u64) void {
+        if (self.generation == null or self.generation.? != generation) {
+            self.clear();
+            self.generation = generation;
+        }
+        if (self.stamp == std.math.maxInt(u64)) {
+            for (self.entries.items) |*entry| entry.stamp >>= 1;
+            self.stamp >>= 1;
+        }
+        self.stamp += 1;
+    }
+
+    inline fn queryEntry(self: *Cache, comptime counted: bool, io: std.Io, entry: *Entry, path: []const u8, face_index: u32, codepoint: u21, selector: ?u21, work: ?*cmap.WorkStats) !bool {
+        if (selector == null) {
+            const bytes = entry.table orelse return false;
+            if (entry.scalar_plan.order == .unprepared) @call(.never_inline, prepareScalarEntry, .{ entry, counted, bytes, work });
+            if (entry.extended_context) {
+                if (!entry.glyph_count_loaded) {
+                    entry.num_glyphs = try cmap.readGlyphCount(io, path, face_index, &self.reads);
+                    entry.glyph_count_loaded = true;
+                }
+                if (!entry.qualifyContext(counted, bytes, work)) return false;
+                if (entry.scalar_plan.order != .ordered) return cmap.scalarSelectedValidatedCovers(counted, bytes, .{ .offset = entry.scalar_plan.offset, .format = entry.scalar_plan.format }, codepoint, work);
+            }
+            return entry.scalar_plan.covers(counted, bytes, codepoint, work);
+        }
+        if (selector != null and entry.table != null and !entry.glyph_count_loaded) {
+            // Failed IO remains retryable; do not record a missing maxp.
+            entry.num_glyphs = try cmap.readGlyphCount(io, path, face_index, &self.reads);
+            entry.glyph_count_loaded = true;
+        }
+        return self.variationCovers(counted, entry, codepoint, selector.?, work);
     }
 
     /// Reading, qualification and installation have their own stack frame;

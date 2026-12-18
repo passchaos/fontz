@@ -4,6 +4,7 @@ const policy = @import("cmap_policy.zig");
 
 pub const WorkStats = struct {
     encoding_records: u64 = 0,
+    cache_entry_visits: u64 = 0,
     group_visits: u64 = 0,
     preparation_visits: u64 = 0,
     binary_queries: u64 = 0,

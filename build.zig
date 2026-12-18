@@ -42,6 +42,28 @@ pub fn build(b: *std.Build) void {
     const coverage_matching_step = b.step("test-coverage-matching", "Run coverage-aware catalog matching regressions");
     coverage_matching_step.dependOn(&run_coverage_matching_tests.step);
     test_step.dependOn(&run_coverage_matching_tests.step);
+    const coverage_probes_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/coverage_probes_tests.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+        .filters = &.{"coverage probes"},
+    });
+    const run_coverage_probes_tests = b.addRunArtifact(coverage_probes_tests);
+    const coverage_probes_step = b.step("test-coverage-probes", "Verify batched coverage preserves probe order and cache lifecycle");
+    coverage_probes_step.dependOn(&run_coverage_probes_tests.step);
+    test_step.dependOn(&run_coverage_probes_tests.step);
+    const coverage_probes_bench = b.addExecutable(.{
+        .name = "fontz-coverage-probes-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/coverage_probes_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const coverage_probes_bench_step = b.step("bench-coverage-probes", "Build full cache multi-probe matching benchmark");
+    coverage_probes_bench_step.dependOn(&b.addInstallArtifact(coverage_probes_bench, .{}).step);
 
     const prepared_tests = b.addTest(.{
         .root_module = b.createModule(.{

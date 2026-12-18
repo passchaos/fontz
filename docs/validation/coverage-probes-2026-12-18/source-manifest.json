@@ -1,0 +1,14 @@
+{
+  "base_commit": "8e3418d3c3a2374046a2e6fe3dd6c16eea41aef4",
+  "host": "Apple M5 Pro",
+  "zig": "0.16.0",
+  "files": {
+    "build.zig": "1855c2174c3a576f215fbbfaf2e9110beed26f395b455e03f9cda0c6409b7509",
+    "src/metadata/coverage_cache.zig": "e99fd0f27b1ceede3ac10af217a0d329b11261402aa177f01a582f0e64d10b58",
+    "src/metadata/coverage_filter.zig": "5e0326f3c1369d6f4553d2860ac26c96fb0425a3dfd9d01f247f25d1387b2260",
+    "src/metadata/cmap_selection.zig": "fa7aecf9b95cbad754d830ca0d9e66815120eef581831d75cc1f876f9604f938",
+    "src/metadata/coverage_probes_tests.zig": "ff94e0881d6c6c94bcd20f800ee3ec5f8e797ba8dd4f0e2379450bd613bb0e71",
+    "src/coverage_probes_tests.zig": "a9b7151a5ebd7824bb2a83d9326861a0f05e8aec0fb6f07a7d85f0c8a0670841",
+    "src/coverage_probes_bench.zig": "209cc9e274dd6bd9385b2dd51f0a59fb94a8cac9d4779bc9585b178e7aad5763"
+  }
+}

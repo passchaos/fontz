@@ -13,19 +13,20 @@ pub const Filter = struct {
     epoch: u64,
 
     pub fn accept(self: *const Filter, face: anytype) !bool {
-        if (!try self.acceptProbe(face, .{ .codepoint = self.codepoint, .variation_selector = self.variation_selector })) return false;
-        for (self.probes) |probe| {
-            if (!try self.acceptProbe(face, probe)) return false;
+        if (self.probes.len == 0) {
+            const covered = if (self.variation_selector) |selector|
+                self.cache.coversVariationSequence(self.io, face.path, face.face_index, self.codepoint, selector, self.epoch)
+            else
+                self.cache.coversCodepoint(self.io, face.path, face.face_index, self.codepoint, self.epoch);
+            return covered catch |err| switch (err) {
+                error.OutOfMemory => return err,
+                else => return false,
+            };
         }
-        return true;
-    }
-
-    fn acceptProbe(self: *const Filter, face: anytype, probe: types.CoverageProbe) !bool {
-        const covered = if (probe.variation_selector) |selector|
-            self.cache.coversVariationSequence(self.io, face.path, face.face_index, probe.codepoint, selector, self.epoch)
-        else
-            self.cache.coversCodepoint(self.io, face.path, face.face_index, probe.codepoint, self.epoch);
-        return covered catch |err| switch (err) {
+        return self.cache.coversProbes(self.io, face.path, face.face_index, .{
+            .codepoint = self.codepoint,
+            .variation_selector = self.variation_selector,
+        }, self.probes, self.epoch) catch |err| switch (err) {
             // An allocation failure must not become a cached missing glyph.
             error.OutOfMemory => return err,
             else => return false,
