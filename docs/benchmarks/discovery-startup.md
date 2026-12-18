@@ -107,3 +107,23 @@ zig build bench-discovery           # cold/warm startup check
 New regression test `macOS bulk stamp scan matches portable walker` compares
 bulk and walker stamps (path, mtime, size) on a temporary tree with nested
 directories, a non-font file and a symlinked font file.
+
+### Warm cache load and index finish
+
+The remaining warm path loaded the cache by duplicating every family/name
+string and normalized every localized family key through a temporary
+`ArrayList`. `readCache` now returns slices into the arena-owned cache buffer
+for root/stamp comparisons and face strings, and `finishIndex` normalizes family
+keys into a stack buffer and uses `getOrPutAdapted` so repeated family keys do
+not allocate temporary strings.
+
+On the same macOS host, 40 interleaved pairs against the `getattrlistbulk`
+commit (`dc1d234`):
+
+| Binary | median | mean | min |
+| --- | ---: | ---: | ---: |
+| `dc1d234` | 4.178 ms | 4.215 ms | 3.662 ms |
+| borrow cache strings + adapted keys | 3.858 ms | 3.843 ms | 3.356 ms |
+
+Median warm discovery speedup: **1.08x** (mean **1.10x**). `zig build test
+--summary all` remains 173/173 passed.

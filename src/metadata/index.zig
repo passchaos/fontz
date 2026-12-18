@@ -642,10 +642,20 @@ fn finishIndex(arena: *std.heap.ArenaAllocator, owned_faces: []const Face) !Inde
             // remain addressable by PostScript name but must not participate
             // in ordinary family matching or family listing.
             if (isHiddenFamilyName(localized.name)) continue;
-            const key = try normalizeFamilyKey(allocator, localized.name);
-            const gop = try family_index.getOrPut(allocator, key);
-            if (!gop.found_existing) gop.value_ptr.* = .empty;
-            try gop.value_ptr.append(allocator, @intCast(face_index));
+            var key_buffer: [256]u8 = undefined;
+            if (normalizeFamilyKeyInto(&key_buffer, localized.name)) |normalized| {
+                const gop = try family_index.getOrPutAdapted(allocator, normalized, std.hash_map.StringContext{});
+                if (!gop.found_existing) {
+                    gop.key_ptr.* = try allocator.dupe(u8, normalized);
+                    gop.value_ptr.* = .empty;
+                }
+                try gop.value_ptr.append(allocator, @intCast(face_index));
+            } else {
+                const key = try normalizeFamilyKey(allocator, localized.name);
+                const gop = try family_index.getOrPut(allocator, key);
+                if (!gop.found_existing) gop.value_ptr.* = .empty;
+                try gop.value_ptr.append(allocator, @intCast(face_index));
+            }
         }
         if (!isHiddenFamilyName(face.family)) {
             try family_name_set.put(allocator, face.family, {});

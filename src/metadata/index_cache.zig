@@ -156,14 +156,14 @@ fn readCache(
     const root_count = reader.readU32() orelse return null;
     if (root_count != roots.len) return null;
     for (roots) |root| {
-        const cached = reader.string(allocator) orelse return null;
+        const cached = reader.slice() orelse return null;
         if (!std.mem.eql(u8, cached, root)) return null;
     }
 
     const stamp_count = reader.readU32() orelse return null;
     if (stamp_count != stamps.len) return null;
     for (stamps) |stamp| {
-        const cached_path = reader.string(allocator) orelse return null;
+        const cached_path = reader.slice() orelse return null;
         if (!std.mem.eql(u8, cached_path, stamp.path)) return null;
         if ((reader.readI64() orelse return null) != (std.math.cast(i64, stamp.mtime_ns) orelse 0)) return null;
         if ((reader.readU64() orelse return null) != stamp.size) return null;
@@ -185,17 +185,17 @@ fn readCache(
         const opsz_min = readOptionalF32(&reader) orelse return null;
         const opsz_default = readOptionalF32(&reader) orelse return null;
         const opsz_max = readOptionalF32(&reader) orelse return null;
-        const family = reader.string(allocator) orelse return null;
-        const subfamily = reader.string(allocator) orelse return null;
-        const full_name = reader.string(allocator) orelse return null;
-        const postscript_name = reader.string(allocator) orelse return null;
+        const family = reader.slice() orelse return null;
+        const subfamily = reader.slice() orelse return null;
+        const full_name = reader.slice() orelse return null;
+        const postscript_name = reader.slice() orelse return null;
         const family_count = reader.readU32() orelse return null;
         if (family_count > 4096) return null;
         const families = try allocator.alloc(LocalizedName, family_count);
         for (families) |*localized| {
             localized.* = .{
                 .language = reader.readU16() orelse return null,
-                .name = reader.string(allocator) orelse return null,
+                .name = reader.slice() orelse return null,
             };
         }
         face.* = .{
@@ -283,10 +283,12 @@ const Reader = struct {
         return std.mem.readInt(i64, value[0..8], .little);
     }
 
-    fn string(self: *Reader, allocator: std.mem.Allocator) ?[]const u8 {
+    /// Returns a slice into the loaded cache buffer. Callers keep the buffer
+    /// alive in the same arena as the returned faces, avoiding one allocation
+    /// per family/name string on every warm start.
+    fn slice(self: *Reader) ?[]const u8 {
         const len = self.readU32() orelse return null;
         if (len > 1024 * 1024) return null;
-        const value = self.bytes(len) orelse return null;
-        return allocator.dupe(u8, value) catch null;
+        return self.bytes(len);
     }
 };
