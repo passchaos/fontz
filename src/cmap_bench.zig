@@ -175,41 +175,62 @@ fn buildFormat4CmapTable(allocator: std.mem.Allocator, seg_count: usize) ![]u8 {
     return bytes;
 }
 
-fn runFormat4(init: std.process.Init, path: []const u8, face: u32, identity: []const u8, repetitions: usize) !void {
-    const allocator = init.gpa;
-    const table = (try cmap.readTable(init.io, allocator, path, face, null)) orelse return error.NoCmap;
-    defer allocator.free(table);
-    if (table.len < 12 or readU16(table, 12) != 4) return error.UnsupportedBenchmarkFormat;
-    const seg_count_x2 = readU16(table, 12 + 6);
-    if (seg_count_x2 == 0 or (seg_count_x2 & 1) != 0) return error.BadTable;
-    const seg_count: usize = seg_count_x2 / 2;
-    const end_codes = 12 + 14;
-    const start_codes = 12 + 16 + seg_count * 2;
-    if (start_codes + seg_count * 2 > table.len) return error.BadTable;
+fn buildFormat0CmapTable(allocator: std.mem.Allocator) ![]u8 {
+    const bytes = try allocator.alloc(u8, 12 + 262);
+    @memset(bytes, 0);
+    std.mem.writeInt(u16, bytes[2..4], 1, .big);
+    std.mem.writeInt(u16, bytes[4..6], 3, .big);
+    std.mem.writeInt(u16, bytes[6..8], 1, .big);
+    std.mem.writeInt(u32, bytes[8..12], 12, .big);
+    const table = bytes[12..];
+    std.mem.writeInt(u16, table[0..2], 0, .big);
+    std.mem.writeInt(u16, table[2..4], 262, .big);
+    for (0..256) |index| {
+        table[6 + index] = if (index % 3 == 0)
+            @intCast((index % 255) + 1)
+        else
+            0;
+    }
+    return bytes;
+}
 
-    const queries = try allocator.alloc(u21, 16384);
-    defer allocator.free(queries);
-    var state: u32 = 0x67ac1234;
+fn buildFormat6CmapTable(allocator: std.mem.Allocator, entry_count: usize) ![]u8 {
+    const subtable_len = 10 + entry_count * 2;
+    const bytes = try allocator.alloc(u8, 12 + subtable_len);
+    @memset(bytes, 0);
+    std.mem.writeInt(u16, bytes[2..4], 1, .big);
+    std.mem.writeInt(u16, bytes[4..6], 3, .big);
+    std.mem.writeInt(u16, bytes[6..8], 1, .big);
+    std.mem.writeInt(u32, bytes[8..12], 12, .big);
+    const table = bytes[12..];
+    std.mem.writeInt(u16, table[0..2], 6, .big);
+    std.mem.writeInt(u16, table[2..4], @intCast(subtable_len), .big);
+    std.mem.writeInt(u16, table[6..8], 0x20, .big);
+    std.mem.writeInt(u16, table[8..10], @intCast(entry_count), .big);
+    for (0..entry_count) |index| {
+        const glyph: u16 = if (index % 7 == 0) 0 else @intCast((index % 65534) + 1);
+        std.mem.writeInt(u16, table[10 + index * 2 ..][0..2], glyph, .big);
+    }
+    return bytes;
+}
+
+fn measureSynthetic(
+    init: std.process.Init,
+    table: []const u8,
+    path: []const u8,
+    face: u32,
+    identity: []const u8,
+    repetitions: usize,
+    queries: []const u21,
+    expected: u64,
+    format: u16,
+    source_groups: usize,
+    probe_cps: [3]u21,
+) !void {
+    const allocator = init.gpa;
     var unique = std.AutoHashMap(u21, void).init(allocator);
     defer unique.deinit();
-    var expected: u64 = 0;
-    for (queries, 0..) |*query, i| {
-        state = state *% 1664525 +% 1013904223;
-        const segment = state % seg_count;
-        const start = readU16(table, start_codes + segment * 2);
-        const end = readU16(table, end_codes + segment * 2);
-        const cp: u32 = switch (i % 5) {
-            0 => start,
-            1 => end,
-            2 => @min(@as(u32, start) + 1, end),
-            3 => @as(u32, end) + 1,
-            else => if (i % 16 == 4) 0x10000 else 0xffff,
-        };
-        query.* = if (cp <= 0xffff and unicode.isScalar(@intCast(cp))) @intCast(cp) else 0xffff;
-        try unique.put(query.*, {});
-        expected +%= if (cmap.tableCovers(table, query.*)) @as(u64, query.*) * 3 + 1 else @as(u64, query.*) * 7 + 2;
-    }
-
+    for (queries) |cp| try unique.put(cp, {});
     var prepare_ns: i96 = -1;
     if (@hasDecl(coverage, "prepareScalarPlan")) {
         const start = std.Io.Clock.awake.now(init.io);
@@ -241,7 +262,7 @@ fn runFormat4(init: std.process.Init, path: []const u8, face: u32, identity: []c
     if (!std.meta.eql(reads, cache.reads) or allocations != counted.allocations) return error.WarmWork;
     var probe_visits = [_]i64{-1} ** 3;
     if (@hasDecl(coverage.Cache, "coversCodepointCounted")) {
-        for ([_]u21{ 0x20, 0x1234, 0x8020 }, 0..) |cp, i| {
+        for (probe_cps, 0..) |cp, i| {
             var work: cmap.WorkStats = .{};
             _ = try cache.coversCodepointCounted(init.io, path, face, cp, 1, &work);
             probe_visits[i] = @intCast(work.group_visits);
@@ -254,8 +275,8 @@ fn runFormat4(init: std.process.Init, path: []const u8, face: u32, identity: []c
         .identity = identity,
         .metadata_source = "synthetic",
         .probe_group_visits = probe_visits,
-        .format = @as(u16, 4),
-        .source_groups = seg_count,
+        .format = format,
+        .source_groups = source_groups,
         .query_count = queries.len * repetitions,
         .unique_scalars = unique.count(),
         .checksum = checksum,
@@ -276,6 +297,107 @@ fn runFormat4(init: std.process.Init, path: []const u8, face: u32, identity: []c
     }, .{});
     defer allocator.free(json);
     std.debug.print("{s}\n", .{json});
+}
+
+fn runFormat4(init: std.process.Init, path: []const u8, face: u32, identity: []const u8, repetitions: usize) !void {
+    const allocator = init.gpa;
+    const table = (try cmap.readTable(init.io, allocator, path, face, null)) orelse return error.NoCmap;
+    defer allocator.free(table);
+    if (table.len < 12 or readU16(table, 12) != 4) return error.UnsupportedBenchmarkFormat;
+    const seg_count_x2 = readU16(table, 12 + 6);
+    if (seg_count_x2 == 0 or (seg_count_x2 & 1) != 0) return error.BadTable;
+    const seg_count: usize = seg_count_x2 / 2;
+    const end_codes = 12 + 14;
+    const start_codes = 12 + 16 + seg_count * 2;
+    if (start_codes + seg_count * 2 > table.len) return error.BadTable;
+
+    const queries = try allocator.alloc(u21, 16384);
+    defer allocator.free(queries);
+    var state: u32 = 0x67ac1234;
+    var expected: u64 = 0;
+    for (queries, 0..) |*query, i| {
+        state = state *% 1664525 +% 1013904223;
+        const segment = state % seg_count;
+        const start = readU16(table, start_codes + segment * 2);
+        const end = readU16(table, end_codes + segment * 2);
+        const cp: u32 = switch (i % 5) {
+            0 => start,
+            1 => end,
+            2 => @min(@as(u32, start) + 1, end),
+            3 => @as(u32, end) + 1,
+            else => if (i % 16 == 4) 0x10000 else 0xffff,
+        };
+        query.* = if (cp <= 0xffff and unicode.isScalar(@intCast(cp))) @intCast(cp) else 0xffff;
+        expected +%= if (cmap.tableCovers(table, query.*)) @as(u64, query.*) * 3 + 1 else @as(u64, query.*) * 7 + 2;
+    }
+    try measureSynthetic(
+        init,
+        table,
+        path,
+        face,
+        identity,
+        repetitions,
+        queries,
+        expected,
+        4,
+        seg_count,
+        .{ 0x20, 0x1234, 0x8020 },
+    );
+}
+
+fn runSmallFormat(init: std.process.Init, path: []const u8, face: u32, identity: []const u8, repetitions: usize, format: u16) !void {
+    const allocator = init.gpa;
+    const table = (try cmap.readTable(init.io, allocator, path, face, null)) orelse return error.NoCmap;
+    defer allocator.free(table);
+    if (table.len < 12 or readU16(table, 12) != format) return error.UnsupportedBenchmarkFormat;
+    const queries = try allocator.alloc(u21, 16384);
+    defer allocator.free(queries);
+    var state: u32 = 0x67ac1234;
+    var expected: u64 = 0;
+    var source_groups: usize = 256;
+    var probe_cps = [3]u21{ 0, 0x41, 0x100 };
+    if (format == 0) {
+        for (queries, 0..) |*query, i| {
+            state = state *% 1664525 +% 1013904223;
+            query.* = if (i % 2 == 0)
+                @intCast(state % 256)
+            else if (i % 4 == 1)
+                0x100
+            else
+                0xffff;
+            expected +%= if (cmap.tableCovers(table, query.*)) @as(u64, query.*) * 3 + 1 else @as(u64, query.*) * 7 + 2;
+        }
+    } else if (format == 6) {
+        const first_code: u32 = readU16(table, 12 + 6);
+        const entry_count: u32 = readU16(table, 12 + 8);
+        source_groups = entry_count;
+        probe_cps = .{ @intCast(first_code), @intCast(first_code + entry_count / 2), @intCast(first_code + entry_count) };
+        for (queries, 0..) |*query, i| {
+            state = state *% 1664525 +% 1013904223;
+            const cp: u32 = switch (i % 5) {
+                0 => first_code,
+                1 => first_code + entry_count - 1,
+                2 => first_code + (state % entry_count),
+                3 => first_code + entry_count,
+                else => if (i % 16 == 4) 0x10000 else 0xffff,
+            };
+            query.* = if (cp <= 0xffff and unicode.isScalar(@intCast(cp))) @intCast(cp) else 0xffff;
+            expected +%= if (cmap.tableCovers(table, query.*)) @as(u64, query.*) * 3 + 1 else @as(u64, query.*) * 7 + 2;
+        }
+    } else return error.UnsupportedBenchmarkFormat;
+    try measureSynthetic(
+        init,
+        table,
+        path,
+        face,
+        identity,
+        repetitions,
+        queries,
+        expected,
+        format,
+        source_groups,
+        probe_cps,
+    );
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -330,5 +452,23 @@ pub fn main(init: std.process.Init) !void {
         const path = "/tmp/fontz-cmap-bench-20261218-format4.ttf";
         try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = path, .data = bytes });
         try runFormat4(init, path, 0, "synthetic named SFNT format4", repetitions);
+    }
+    {
+        const table = try buildFormat0CmapTable(init.gpa);
+        defer init.gpa.free(table);
+        const bytes = try font.buildTestFont(init.gpa, .{ .family = "Prepared Format0 Bench", .postscript_name = "PreparedFormat0Bench-Regular", .cmap = table });
+        defer init.gpa.free(bytes);
+        const path = "/tmp/fontz-cmap-bench-20261218-format0.ttf";
+        try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = path, .data = bytes });
+        try runSmallFormat(init, path, 0, "synthetic named SFNT format0", repetitions, 0);
+    }
+    {
+        const table = try buildFormat6CmapTable(init.gpa, 16384);
+        defer init.gpa.free(table);
+        const bytes = try font.buildTestFont(init.gpa, .{ .family = "Prepared Format6 Bench", .postscript_name = "PreparedFormat6Bench-Regular", .cmap = table });
+        defer init.gpa.free(bytes);
+        const path = "/tmp/fontz-cmap-bench-20261218-format6.ttf";
+        try std.Io.Dir.cwd().writeFile(init.io, .{ .sub_path = path, .data = bytes });
+        try runSmallFormat(init, path, 0, "synthetic named SFNT format6", repetitions, 6);
     }
 }

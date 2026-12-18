@@ -21,6 +21,9 @@ pub const Plan = struct {
             if (cp > 0xffff) return false;
             return self.coversFormat4(counted, bytes, @intCast(cp), work);
         }
+        if (self.format == 0 or self.format == 6) {
+            return self.coversSimpleFormat(bytes, cp);
+        }
         if (counted) work.?.binary_queries += 1;
         const bucket: usize = @intCast(cp / bucket_width);
         const bucket_start = self.bucket_first[bucket];
@@ -49,6 +52,22 @@ pub const Plan = struct {
         // success at the first codepoint and overflow on the next.
         const glyph = if (self.format == 13) first_glyph else std.math.add(u32, first_glyph, @as(u32, cp) - start) catch return false;
         return glyph != 0;
+    }
+
+    fn coversSimpleFormat(self: *const Plan, bytes: []const u8, cp: u21) bool {
+        const offset: usize = self.offset;
+        const table = bytes[offset..];
+        if (self.format == 0) {
+            if (cp > 255 or table.len < 6 + 256) return false;
+            return table[6 + @as(usize, @intCast(cp))] != 0;
+        }
+        if (table.len < 10) return false;
+        const first_code = u16At(table, 6);
+        const entry_count = u16At(table, 8);
+        if (cp < first_code or cp >= @as(u32, first_code) + entry_count) return false;
+        const index: usize = @intCast(cp - first_code);
+        if (10 + index * 2 + 2 > table.len) return false;
+        return u16At(table, 10 + index * 2) != 0;
     }
 
     fn coversFormat4(
@@ -105,6 +124,11 @@ pub const Plan = struct {
 pub fn prepare(comptime counted: bool, bytes: []const u8, work: ?*cmap.WorkStats) Plan {
     const selected = (if (counted) cmap.scalarSubtableCounted(bytes, work.?) else cmap.scalarSubtable(bytes)) orelse return .{ .order = .fallback };
     var plan = Plan{ .offset = selected.offset, .format = selected.format, .order = .fallback };
+    if (selected.format == 0 or selected.format == 6) {
+        if (selected.offset > bytes.len) return plan;
+        plan.order = .ordered;
+        return plan;
+    }
     if (selected.format == 4) {
         if (selected.offset > bytes.len) return plan;
         const table = bytes[selected.offset..];

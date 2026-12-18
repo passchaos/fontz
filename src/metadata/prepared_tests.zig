@@ -351,3 +351,43 @@ test "prepared cmap format4 glyphIdArray offsets agree with raw" {
     try std.testing.expect(!plan.covers(false, &cmap_bytes, 'B', null));
     try std.testing.expect(plan.covers(false, &cmap_bytes, 'C', null));
 }
+
+test "prepared cmap format0 and format6 direct plans agree with raw" {
+    var f0 = [_]u8{0} ** (12 + 262);
+    std.mem.writeInt(u16, f0[2..4], 1, .big);
+    std.mem.writeInt(u16, f0[4..6], 1, .big);
+    std.mem.writeInt(u16, f0[6..8], 0, .big);
+    std.mem.writeInt(u32, f0[8..12], 12, .big);
+    std.mem.writeInt(u16, f0[12..14], 0, .big);
+    std.mem.writeInt(u16, f0[14..16], 262, .big);
+    f0[12 + 6 + 'A'] = 5;
+    f0[12 + 6 + 0xff] = 1;
+    try equivalent(&f0, .ordered);
+    const plan0 = plans.prepare(false, &f0, null);
+    try std.testing.expect(plan0.covers(false, &f0, 'A', null));
+    try std.testing.expect(!plan0.covers(false, &f0, 'B', null));
+    try std.testing.expect(plan0.covers(false, &f0, 0xff, null));
+    try std.testing.expect(!plan0.covers(false, &f0, 0x100, null));
+
+    var f6 = [_]u8{0} ** (12 + 10 + 16);
+    std.mem.writeInt(u16, f6[2..4], 1, .big);
+    std.mem.writeInt(u16, f6[4..6], 1, .big);
+    std.mem.writeInt(u16, f6[6..8], 0, .big);
+    std.mem.writeInt(u32, f6[8..12], 12, .big);
+    const t6 = f6[12..];
+    std.mem.writeInt(u16, t6[0..2], 6, .big);
+    std.mem.writeInt(u16, t6[2..4], 26, .big);
+    std.mem.writeInt(u16, t6[6..8], 0x40, .big);
+    std.mem.writeInt(u16, t6[8..10], 8, .big);
+    const glyphs = [_]u16{ 1, 0, 2, 3, 0, 4, 5, 6 };
+    for (glyphs, 0..) |glyph, index| {
+        std.mem.writeInt(u16, t6[10 + index * 2 ..][0..2], glyph, .big);
+    }
+    try equivalent(&f6, .ordered);
+    const plan6 = plans.prepare(false, &f6, null);
+    for ([_]u21{ 0x3f, 0x40, 0x41, 0x42, 0x47, 0x48, 0x10000 }) |cp| {
+        try std.testing.expectEqual(cmap.tableCovers(&f6, cp), plan6.covers(false, &f6, cp, null));
+    }
+    try std.testing.expect(plan6.covers(false, &f6, 0x40, null));
+    try std.testing.expect(!plan6.covers(false, &f6, 0x41, null));
+}
