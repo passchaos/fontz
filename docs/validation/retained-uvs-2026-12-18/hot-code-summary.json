@@ -1,0 +1,10 @@
+{
+  "scalar-base": {
+    "instructions": 921,
+    "stack_bytes": 17712
+  },
+  "scalar-candidate": {
+    "instructions": 522,
+    "stack_bytes": 192
+  }
+}

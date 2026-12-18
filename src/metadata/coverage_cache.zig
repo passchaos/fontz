@@ -7,6 +7,8 @@
 const std = @import("std");
 const cmap = @import("cmap.zig");
 const cmap_plan = @import("cmap_plan.zig");
+const variation_plan = @import("cmap_variation_plan.zig");
+const variation_mapping = @import("cmap_variation.zig");
 
 /// Benchmark preparation separately from the existing public cache driver.
 pub fn prepareScalarPlan(bytes: []const u8) cmap_plan.Plan {
@@ -18,7 +20,7 @@ pub const max_bytes = 16 * 1024 * 1024;
 
 pub const Limits = struct {
     entries: usize = max_entries,
-    /// Retained cmap bytes plus owned path bytes. A table that cannot fit is
+    /// Retained cmap/path bytes plus lazily allocated UVS and nominal plans. A table that cannot fit is
     /// still queried, then freed; the cache budget never changes coverage.
     bytes: usize = max_bytes,
 };
@@ -26,6 +28,11 @@ pub const Limits = struct {
 test {
     _ = @import("coverage_tests.zig");
 }
+
+const VariationState = struct {
+    mapping: variation_plan.Plan,
+    nominal: cmap_plan.StrictNominalPlan = .{},
+};
 
 const Entry = struct {
     path: []const u8,
@@ -38,6 +45,7 @@ const Entry = struct {
     extended_context: bool,
     context_proof: ?bool,
     scalar_plan: cmap_plan.Plan,
+    variation: ?*VariationState = null,
     stamp: u64,
 
     fn qualifyContext(self: *Entry, comptime counted: bool, table: []const u8, work: ?*cmap.WorkStats) bool {
@@ -47,18 +55,15 @@ const Entry = struct {
         return self.context_proof.?;
     }
 
-    fn variationCovers(self: *Entry, comptime counted: bool, base: u21, selector: u21, work: ?*cmap.WorkStats) bool {
-        const table = self.table orelse return false;
-        const count = self.num_glyphs orelse return false;
-        if (!self.qualifyContext(counted, table, work)) return false;
-        return cmap.tableCoversVariationValidated(table, base, selector, count);
+    fn bytes(self: *const Entry) usize {
+        const plans: usize = if (self.variation != null) @sizeOf(VariationState) else 0;
+        return self.path.len + (if (self.table) |table| table.len else 0) + plans;
     }
 
-    fn bytes(self: Entry) usize {
-        return self.path.len + if (self.table) |table| table.len else 0;
-    }
-
-    fn deinit(self: Entry, allocator: std.mem.Allocator) void {
+    fn deinit(self: *const Entry, allocator: std.mem.Allocator) void {
+        if (self.variation) |state| {
+            allocator.destroy(state);
+        }
         allocator.free(self.path);
         if (self.table) |table| allocator.free(table);
     }
@@ -97,7 +102,7 @@ pub const Cache = struct {
 
     /// Clear retained tables without resetting cumulative work counters.
     pub fn clear(self: *Cache) void {
-        for (self.entries.items) |entry| entry.deinit(self.allocator);
+        for (self.entries.items) |*entry| entry.deinit(self.allocator);
         self.entries.clearRetainingCapacity();
         self.resident_bytes = 0;
         self.generation = null;
@@ -162,7 +167,7 @@ pub const Cache = struct {
             entry.stamp = self.stamp;
             if (selector == null) {
                 const bytes = entry.table orelse return false;
-                if (entry.scalar_plan.order == .unprepared) entry.scalar_plan = cmap_plan.prepare(counted, bytes, work);
+                if (entry.scalar_plan.order == .unprepared) @call(.never_inline, prepareScalarEntry, .{ entry, counted, bytes, work });
                 if (entry.extended_context) {
                     if (!entry.glyph_count_loaded) {
                         entry.num_glyphs = try cmap.readGlyphCount(io, path, face_index, &self.reads);
@@ -178,9 +183,15 @@ pub const Cache = struct {
                 entry.num_glyphs = try cmap.readGlyphCount(io, path, face_index, &self.reads);
                 entry.glyph_count_loaded = true;
             }
-            return entry.variationCovers(counted, codepoint, selector.?, work);
+            return self.variationCovers(counted, entry, codepoint, selector.?, work);
         }
         self.misses += 1;
+        return @call(.never_inline, coldCover, .{ self, counted, io, path, face_index, codepoint, selector, work });
+    }
+
+    /// Reading, qualification and installation have their own stack frame;
+    /// neither IO scratch nor the large scalar plan belongs to warm lookup.
+    fn coldCover(self: *Cache, comptime counted: bool, io: std.Io, path: []const u8, face_index: u32, codepoint: u21, selector: ?u21, work: ?*cmap.WorkStats) !bool {
         const data = if (selector == null)
             try cmap.readScalarCoverageData(io, self.allocator, path, face_index, &self.reads)
         else
@@ -196,7 +207,7 @@ pub const Cache = struct {
             null;
         const covered = if (proof) |qualified| blk: {
             if (!qualified) break :blk false;
-            if (selector) |vs| break :blk cmap.tableCoversVariationValidated(table.?, codepoint, vs, data.num_glyphs.?);
+            if (selector) |vs| break :blk variationCoversTable(counted, table.?, codepoint, vs, data.num_glyphs.?, work);
             const selected = cmap.scalarSubtable(table.?) orelse break :blk false;
             break :blk cmap.scalarSelectedValidatedCovers(counted, table.?, selected, codepoint, work);
         } else coveredBy(counted, table, data.num_glyphs, codepoint, selector, work);
@@ -204,6 +215,34 @@ pub const Cache = struct {
         // not turn a successfully read glyph into a missing glyph.
         adopted = self.put(counted, path, face_index, table, data.num_glyphs, data.glyph_count_loaded, selector == null, data.extended_context, proof, work) catch false;
         return covered;
+    }
+
+    fn variationCovers(self: *Cache, comptime counted: bool, entry: *Entry, base: u21, selector: u21, work: ?*cmap.WorkStats) bool {
+        const table = entry.table orelse return false;
+        const count = entry.num_glyphs orelse return false;
+        if (count == 0 or !entry.qualifyContext(counted, table, work)) return false;
+        // Cache bytes are immutable and owned until eviction/refresh. Proof is
+        // allocated only for UVS consumers and charged to the same byte budget.
+        // Allocation/budget failure keeps the exact checked query available.
+        if (entry.variation == null and @sizeOf(VariationState) <= self.limits.bytes - self.resident_bytes) {
+            if (self.allocator.create(VariationState)) |state| {
+                state.* = .{ .mapping = variation_plan.Plan.init(counted, table, count, work) };
+                entry.variation = state;
+                self.resident_bytes += @sizeOf(VariationState);
+            } else |_| {}
+        }
+        const state = entry.variation orelse return variationCoversTable(counted, table, base, selector, count, work);
+        return switch (state.mapping.lookup(counted, table, base, selector, work)) {
+            .unsupported => false,
+            .nondefault => true,
+            .default => blk: {
+                // The compact 20-byte nominal plan lives with its mapping
+                // proof: first default use performs no second allocation.
+                // It has its own strict Unicode/declared-length contract.
+                if (state.nominal.state == .unprepared) state.nominal = cmap_plan.prepareStrictNominal(counted, table, work);
+                break :blk state.nominal.covers(counted, table, base, count, work);
+            },
+        };
     }
 
     /// Adopts table only on true. Oversized/disabled caches query uncached.
@@ -252,7 +291,28 @@ pub const Cache = struct {
 
 fn coveredBy(comptime counted: bool, table: ?[]const u8, num_glyphs: ?u16, base: u21, selector: ?u21, work: ?*cmap.WorkStats) bool {
     const bytes = table orelse return false;
-    if (selector) |value| return cmap.tableCoversVariationSequence(bytes, base, value, num_glyphs orelse return false);
+    if (selector) |value| return variationCoversTable(counted, bytes, base, value, num_glyphs orelse return false, work);
     if (cmap.scalarNeedsGlyphCount(bytes)) return cmap.tableCoversBounded(bytes, base, num_glyphs orelse return false);
     return if (counted) cmap.tableCoversCounted(bytes, base, work.?) else cmap.tableCovers(bytes, base);
+}
+
+/// The owner has qualified extended contexts before reaching this fallback.
+/// Budget/OOM fallback still charges its complete UVS and nominal table work.
+fn variationCoversTable(comptime counted: bool, table: []const u8, base: u21, selector: u21, count: u16, work: ?*cmap.WorkStats) bool {
+    const result = if (counted) variation_mapping.lookupCounted(table, base, selector, count, work.?) else variation_mapping.lookup(table, base, selector, count);
+    return switch (result) {
+        .unsupported => false,
+        .nondefault => true,
+        .default => nominalCoversTable(counted, table, base, count, work),
+    };
+}
+
+fn nominalCoversTable(comptime counted: bool, table: []const u8, base: u21, count: u16, work: ?*cmap.WorkStats) bool {
+    const selected = (if (counted) cmap.strictScalarSubtableCounted(table, work.?) else cmap.strictScalarSubtable(table)) orelse return false;
+    return cmap.defaultNominalSelectedValidatedCovers(counted, table, selected, base, count, work);
+}
+
+// Keep the retained scalar plan's 8KB return temporary out of warm lookup.
+fn prepareScalarEntry(entry: *Entry, comptime counted: bool, bytes: []const u8, work: ?*cmap.WorkStats) void {
+    entry.scalar_plan = cmap_plan.prepare(counted, bytes, work);
 }

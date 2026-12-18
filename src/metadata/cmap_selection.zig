@@ -9,6 +9,9 @@ pub const WorkStats = struct {
     binary_queries: u64 = 0,
     linear_queries: u64 = 0,
     new_subtable_validations: u64 = 0,
+    variation_selector_visits: u64 = 0,
+    variation_validation_visits: u64 = 0,
+    variation_lookup_visits: u64 = 0,
 };
 
 pub const Subtable = struct { offset: u32, format: u16 };

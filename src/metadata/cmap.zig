@@ -56,6 +56,9 @@ pub const variationMapping = variation.lookup;
 pub fn strictScalarSubtable(bytes: []const u8) ?selection.Subtable {
     return selection.selectSubtable(false, bytes, true, null);
 }
+pub fn strictScalarSubtableCounted(bytes: []const u8, work: *WorkStats) ?selection.Subtable {
+    return selection.selectSubtable(true, bytes, true, work);
+}
 pub fn defaultNominalCovers(bytes: []const u8, cp: u21, num_glyphs: u16) bool {
     const mapped = tableGlyphImpl(false, bytes, cp, true, num_glyphs, null) orelse return false;
     return mapped < num_glyphs;
@@ -67,7 +70,13 @@ pub fn extendedContextQualified(comptime counted: bool, bytes: []const u8, count
 
 pub fn defaultNominalValidatedCovers(bytes: []const u8, cp: u21, count: u16) bool {
     const selected = strictScalarSubtable(bytes) orelse return false;
-    const mapped = selectedGlyph(false, bytes, selected, cp, true, null) orelse return false;
+    return defaultNominalSelectedValidatedCovers(false, bytes, selected, cp, count, null);
+}
+
+/// Owner has qualified the immutable cmap's new-format context. Keep its strict
+/// nominal selection authoritative, including during an unsorted-plan fallback.
+pub fn defaultNominalSelectedValidatedCovers(comptime counted: bool, bytes: []const u8, selected: selection.Subtable, cp: u21, count: u16, work: ?*WorkStats) bool {
+    const mapped = selectedGlyph(counted, bytes, selected, cp, true, work) orelse return false;
     return mapped < count;
 }
 

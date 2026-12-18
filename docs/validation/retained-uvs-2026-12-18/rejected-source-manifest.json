@@ -1,0 +1,21 @@
+{
+  "baseline_commit": "d1c0b74217a2583abd40fde5127970782bf04f4f",
+  "host": "Apple M5 Pro",
+  "target": "aarch64-macos",
+  "zig": "0.16.0",
+  "files": {
+    "build.zig": "8ec4d38cd49846bd7f2203c587ed7dca4d310b71a96a51428365a126ad834563",
+    "src/metadata/cmap.zig": "e973fa66d523309e29737470493dc3f9a30ded6c665049f79a6e624f09d2388d",
+    "src/metadata/cmap_plan.zig": "af279f29971346515c79c3c327e715bcbec7eea151aa4a43dffe326b97d8fc7c",
+    "src/metadata/cmap_selection.zig": "2a41c9e8bfe9d02c97497c62a4a0d7b36bbcd96b46731386d62cc6c8774c36e2",
+    "src/metadata/cmap_variation.zig": "934d839f3697a84761f23ec7a9db1d14d08a56920a0f23253a866f197341c0d4",
+    "src/metadata/cmap_variation_plan.zig": "6f79c3c96b8e217f60bcd5d32afd34e3ff22f7f4e822d660cc4592a2e33483d4",
+    "src/metadata/coverage_cache.zig": "42778f00299a2880e02f2b69421f09b7473478fd194a39e5c793136404bfffa2",
+    "src/cmap_variation_bench.zig": "f8e474b22ab56405b37080e240eedbac3dfc5894140356144d7e10abb521256d",
+    "src/cmap_bench.zig": "0426ae55a4632a5522aa27b9ef2a5dd7e9c0820dd00a2ebafa6ae9a2b03687e4",
+    "src/metadata/strict_nominal_tests.zig": "1db05e6fb15bd37bcb7ffc91ae0de3e0fcc0247e048bb207d9b4d010e874e306",
+    "src/metadata/variation_plan_tests.zig": "c922d1d3b2a13aa65763e6e447c4bb0c1d9a0433d3a45e0e680cc1ca3e6c53de",
+    "src/variation_plan_tests.zig": "ed538e4d151d211491894530edcd89aed74ae841055cfc8d627221a91d5ed221",
+    "src/variation_sequence_tests.zig": "d11e02f129afb814f497346a5f1c59cdd9124741a37c9ca03e27841226c63e70"
+  }
+}

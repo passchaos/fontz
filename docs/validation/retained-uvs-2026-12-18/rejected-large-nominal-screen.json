@@ -1,0 +1,139 @@
+{
+  "note": "Initial 8724-byte nominal plan screen; replaced with compact 20-byte plan and single allocation, not a final performance gate",
+  "baseline": {
+    "driver": "Cache.coversVariationSequence",
+    "count": 1,
+    "counts": {
+      "default_ranges": 1,
+      "nondefault_mappings": 1,
+      "probes": {
+        "default": 192,
+        "nondefault": 192,
+        "gap": 192,
+        "below": 192,
+        "above": 192,
+        "absent_selector": 192,
+        "invalid_selector": 192,
+        "invalid_base": 192
+      }
+    },
+    "selector_count": 1,
+    "iterations": 64,
+    "probe_count": 1536,
+    "query_count": 98304,
+    "warm_ns": 1125166,
+    "warm_ns_per_query": 11.445780436197916,
+    "checksum": 28119833376768,
+    "expected_checksum": 28119833376768,
+    "cold_ns": 1427792,
+    "preparation_ns": 250,
+    "first_warm_selector_ns": 250,
+    "preparation_queries": 1,
+    "cold_reads": {
+      "file_opens": 1,
+      "read_calls": 5,
+      "bytes_read": 196
+    },
+    "cold_allocations": 3,
+    "reads": {
+      "file_opens": 1,
+      "read_calls": 5,
+      "bytes_read": 196
+    },
+    "alloc": 3,
+    "warm_reads": 0,
+    "warm_opens": 0,
+    "warm_allocations": 0,
+    "allocated_bytes": 8893,
+    "resident_bytes": 125,
+    "entry_size": 8768,
+    "nominal_format": 13,
+    "nominal_groups": 1,
+    "nominal_glyph": 1,
+    "nominal_contract": "one legal constant-glyph format13 group isolates UVS cost; not a full default-font performance workload",
+    "num_glyphs": 4,
+    "shared_selector_payload": true,
+    "counted_queries": 1536,
+    "warm_work": {
+      "encoding_records": 0,
+      "group_visits": 0,
+      "preparation_visits": 0,
+      "binary_queries": 0,
+      "linear_queries": 0,
+      "new_subtable_validations": 0
+    },
+    "warm_validation_visits": -1,
+    "warm_lookup_visits": -1,
+    "warm_selector_visits": -1
+  },
+  "candidate": {
+    "driver": "Cache.coversVariationSequence",
+    "count": 1,
+    "counts": {
+      "default_ranges": 1,
+      "nondefault_mappings": 1,
+      "probes": {
+        "default": 192,
+        "nondefault": 192,
+        "gap": 192,
+        "below": 192,
+        "above": 192,
+        "absent_selector": 192,
+        "invalid_selector": 192,
+        "invalid_base": 192
+      }
+    },
+    "selector_count": 1,
+    "iterations": 64,
+    "probe_count": 1536,
+    "query_count": 98304,
+    "warm_ns": 745125,
+    "warm_ns_per_query": 7.579803466796875,
+    "checksum": 28119833376768,
+    "expected_checksum": 28119833376768,
+    "cold_ns": 754500,
+    "preparation_ns": 4334,
+    "first_warm_selector_ns": 4292,
+    "preparation_queries": 1,
+    "cold_reads": {
+      "file_opens": 1,
+      "read_calls": 5,
+      "bytes_read": 196
+    },
+    "cold_allocations": 3,
+    "reads": {
+      "file_opens": 1,
+      "read_calls": 5,
+      "bytes_read": 196
+    },
+    "alloc": 5,
+    "warm_reads": 0,
+    "warm_opens": 0,
+    "warm_allocations": 0,
+    "allocated_bytes": 18785,
+    "resident_bytes": 10009,
+    "entry_size": 8776,
+    "nominal_format": 13,
+    "nominal_groups": 1,
+    "nominal_glyph": 1,
+    "nominal_contract": "one legal constant-glyph format13 group isolates UVS cost; not a full default-font performance workload",
+    "num_glyphs": 4,
+    "shared_selector_payload": true,
+    "counted_queries": 1536,
+    "warm_work": {
+      "encoding_records": 0,
+      "group_visits": 384,
+      "preparation_visits": 0,
+      "binary_queries": 192,
+      "linear_queries": 0,
+      "new_subtable_validations": 0,
+      "variation_selector_visits": 0,
+      "variation_validation_visits": 0,
+      "variation_lookup_visits": 2880
+    },
+    "warm_validation_visits": 0,
+    "warm_lookup_visits": 2880,
+    "warm_selector_visits": 0
+  },
+  "binary_sha256": "63eea15b50a74f55316ceb00fa5784f692866f6dc88f182956fbb91e3d496a3e"
+}

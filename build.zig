@@ -80,6 +80,27 @@ pub fn build(b: *std.Build) void {
     const install_cmap_bench = b.addInstallArtifact(cmap_bench, .{});
     const cmap_bench_step = b.step("bench-cmap", "Build the existing coverage-cache scalar lookup benchmark");
     cmap_bench_step.dependOn(&install_cmap_bench.step);
+    const variation_bench = b.addExecutable(.{
+        .name = "cmap-variation-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/cmap_variation_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const variation_bench_step = b.step("bench-cmap-variation", "Build retained UVS cold/preparation/warm benchmark");
+    variation_bench_step.dependOn(&b.addInstallArtifact(variation_bench, .{}).step);
+    const variation_plan_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/variation_plan_tests.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const variation_plan_step = b.step("test-variation-plan", "Verify retained UVS and strict nominal proof contracts");
+    const run_variation_plan_tests = b.addRunArtifact(variation_plan_tests);
+    variation_plan_step.dependOn(&run_variation_plan_tests.step);
+    test_step.dependOn(&run_variation_plan_tests.step);
 
     const discovery_bench = b.addExecutable(.{
         .name = "discovery-startup-bench",
