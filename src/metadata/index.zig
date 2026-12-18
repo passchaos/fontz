@@ -672,34 +672,298 @@ fn finishIndex(arena: *std.heap.ArenaAllocator, owned_faces: []const Face) !Inde
     };
 }
 
+const stat_chunk_files: usize = 32;
+
+const StatEntry = struct {
+    root_index: u32,
+    relative_path: []const u8,
+    path: []const u8,
+};
+
+fn statStampChunk(
+    io: std.Io,
+    root_dirs: []const std.Io.Dir,
+    entries: []const StatEntry,
+    stamps: []metadata_cache.FileStamp,
+) std.Io.Cancelable!void {
+    for (entries, stamps) |entry, *stamp| {
+        const stat = root_dirs[entry.root_index].statFile(io, entry.relative_path, .{}) catch |err| switch (err) {
+            error.Canceled => return error.Canceled,
+            else => {
+                stamp.path = "";
+                continue;
+            },
+        };
+        stamp.mtime_ns = stat.mtime.nanoseconds;
+        stamp.size = stat.size;
+    }
+}
+
 fn collectFileStamps(
     io: std.Io,
     allocator: std.mem.Allocator,
     roots: []const []const u8,
     options: Options,
 ) ![]const metadata_cache.FileStamp {
-    var stamps: std.ArrayList(metadata_cache.FileStamp) = .empty;
+    if (comptime builtin.os.tag == .macos) {
+        if (try collectFileStampsMacos(io, allocator, roots, options)) |stamps| return stamps;
+    }
+    return collectFileStampsGeneric(io, allocator, roots, options);
+}
+
+fn collectFileStampsGeneric(
+    io: std.Io,
+    allocator: std.mem.Allocator,
+    roots: []const []const u8,
+    options: Options,
+) ![]const metadata_cache.FileStamp {
+    var root_dirs: std.ArrayList(std.Io.Dir) = .empty;
+    defer {
+        for (root_dirs.items) |dir| dir.close(io);
+        root_dirs.deinit(allocator);
+    }
+    var entries: std.ArrayList(StatEntry) = .empty;
     for (roots) |root| {
-        if (stamps.items.len >= options.max_files) break;
-        var root_dir = std.Io.Dir.openDirAbsolute(io, root, .{ .iterate = true }) catch continue;
-        defer root_dir.close(io);
+        if (entries.items.len >= options.max_files) break;
+        const root_dir = std.Io.Dir.openDirAbsolute(io, root, .{ .iterate = true }) catch continue;
+        const root_index: u32 = @intCast(root_dirs.items.len);
+        try root_dirs.append(allocator, root_dir);
         var walker = root_dir.walk(allocator) catch continue;
         defer walker.deinit();
         while (walker.next(io) catch null) |entry| {
             if (entry.kind != .file and entry.kind != .sym_link) continue;
             if (!isFontFile(entry.basename)) continue;
-            if (stamps.items.len >= options.max_files) break;
-            // `statFile` resolves the entry through fstatat/statx without
-            // opening it. The previous open+stat pair paid one file open per
-            // installed font on every process launch, which dominated startup
-            // before the persistent metadata cache could even be consulted.
-            const stat = entry.dir.statFile(io, entry.basename, .{}) catch continue;
-            const path = try std.fs.path.join(allocator, &.{ root, entry.path });
-            try stamps.append(allocator, .{
-                .path = path,
-                .mtime_ns = stat.mtime.nanoseconds,
-                .size = stat.size,
+            if (entries.items.len >= options.max_files) break;
+            const needs_separator = root.len != 0 and root[root.len - 1] != std.fs.path.sep;
+            const relative_offset = root.len + @intFromBool(needs_separator);
+            const full_path = try allocator.alloc(u8, relative_offset + entry.path.len);
+            @memcpy(full_path[0..root.len], root);
+            if (needs_separator) full_path[root.len] = std.fs.path.sep;
+            @memcpy(full_path[relative_offset..], entry.path);
+            try entries.append(allocator, .{
+                .root_index = root_index,
+                .relative_path = full_path[relative_offset..],
+                .path = full_path,
             });
+        }
+    }
+    const stamps = try allocator.alloc(metadata_cache.FileStamp, entries.items.len);
+    for (entries.items, stamps) |entry, *stamp| {
+        stamp.* = .{ .path = entry.path, .mtime_ns = 0, .size = 0 };
+    }
+    if (entries.items.len != 0) {
+        var group: std.Io.Group = .init;
+        defer group.cancel(io);
+        var start: usize = 0;
+        while (start < entries.items.len) : (start += stat_chunk_files) {
+            const end = @min(start + stat_chunk_files, entries.items.len);
+            group.async(io, statStampChunk, .{
+                io,
+                root_dirs.items,
+                entries.items[start..end],
+                stamps[start..end],
+            });
+        }
+        try group.await(io);
+    }
+    var count: usize = 0;
+    for (stamps) |stamp| {
+        if (stamp.path.len == 0) continue;
+        stamps[count] = stamp;
+        count += 1;
+    }
+    const valid = stamps[0..count];
+    std.mem.sort(metadata_cache.FileStamp, valid, {}, lessThanStamp);
+    return valid;
+}
+
+const darwin_attr_bit_map_count: u16 = 5;
+const darwin_attr_cmn_name: u32 = 0x00000001;
+const darwin_attr_cmn_objtype: u32 = 0x00000008;
+const darwin_attr_cmn_modtime: u32 = 0x00000400;
+const darwin_attr_cmn_returned_attrs: u32 = 0x80000000;
+const darwin_attr_file_datalength: u32 = 0x00000200;
+const darwin_vreg: u32 = 1;
+const darwin_vdir: u32 = 2;
+const darwin_vlnk: u32 = 5;
+
+const DarwinAttrList = extern struct {
+    bitmapcount: u16,
+    reserved: u16,
+    commonattr: u32,
+    volattr: u32,
+    dirattr: u32,
+    fileattr: u32,
+    forkattr: u32,
+};
+
+extern "c" fn getattrlistbulk(
+    dirfd: c_int,
+    attr_list: *const DarwinAttrList,
+    attr_buf: *anyopaque,
+    attr_buf_size: usize,
+    options: u64,
+) c_int;
+
+fn readLe32(buf: []const u8, offset: usize) u32 {
+    return std.mem.readInt(u32, buf[offset..][0..4], .little);
+}
+
+fn readLeI64(buf: []const u8, offset: usize) i64 {
+    return std.mem.readInt(i64, buf[offset..][0..8], .little);
+}
+
+fn joinRelativeDir(allocator: std.mem.Allocator, prefix: []const u8, name: []const u8) ![]const u8 {
+    if (prefix.len == 0) return try allocator.dupe(u8, name);
+    const joined = try allocator.alloc(u8, prefix.len + 1 + name.len);
+    @memcpy(joined[0..prefix.len], prefix);
+    joined[prefix.len] = std.fs.path.sep;
+    @memcpy(joined[prefix.len + 1 ..], name);
+    return joined;
+}
+
+/// Enumerate each directory with `getattrlistbulk` so names, object types,
+/// modification times and data-fork lengths arrive in one syscall batch
+/// instead of a directory walk followed by one `fstatat` per font file.
+/// Returns `null` on any unexpected syscall/layout failure so the caller can
+/// fall back to the portable walker.
+fn collectFileStampsMacos(
+    io: std.Io,
+    allocator: std.mem.Allocator,
+    roots: []const []const u8,
+    options: Options,
+) !?[]const metadata_cache.FileStamp {
+    const requested_common = darwin_attr_cmn_returned_attrs |
+        darwin_attr_cmn_name |
+        darwin_attr_cmn_objtype |
+        darwin_attr_cmn_modtime;
+    const attr_list: DarwinAttrList = .{
+        .bitmapcount = darwin_attr_bit_map_count,
+        .reserved = 0,
+        .commonattr = requested_common,
+        .volattr = 0,
+        .dirattr = 0,
+        .fileattr = darwin_attr_file_datalength,
+        .forkattr = 0,
+    };
+    var attr_buf: [64 * 1024]u8 align(8) = undefined;
+    var stamps: std.ArrayList(metadata_cache.FileStamp) = .empty;
+    var dir_queue: std.ArrayList([]const u8) = .empty;
+    for (roots) |root| {
+        if (stamps.items.len >= options.max_files) break;
+        const root_dir = std.Io.Dir.openDirAbsolute(io, root, .{ .iterate = true }) catch continue;
+        defer root_dir.close(io);
+        dir_queue.clearRetainingCapacity();
+        try dir_queue.append(allocator, "");
+        var queue_index: usize = 0;
+        queue_loop: while (queue_index < dir_queue.items.len) : (queue_index += 1) {
+            if (stamps.items.len >= options.max_files) break;
+            const rel_dir = dir_queue.items[queue_index];
+            const dir = if (rel_dir.len == 0)
+                root_dir
+            else
+                root_dir.openDir(io, rel_dir, .{ .iterate = true }) catch continue;
+            defer if (rel_dir.len != 0) dir.close(io);
+            while (true) {
+                const rc = getattrlistbulk(dir.handle, &attr_list, @ptrCast(&attr_buf), attr_buf.len, 0);
+                if (rc < 0) {
+                    if (std.c.errno(rc) == .INTR) continue;
+                    return null;
+                }
+                if (rc == 0) break;
+                const entry_count: usize = @intCast(rc);
+                var entry_offset: usize = 0;
+                var entry_index: usize = 0;
+                while (entry_index < entry_count) : (entry_index += 1) {
+                    if (entry_offset + 4 > attr_buf.len) return null;
+                    const entry_start = entry_offset;
+                    const entry_len: usize = @as(usize, readLe32(&attr_buf, entry_start));
+                    if (entry_len < 24) return null;
+                    const entry_end = entry_start + entry_len;
+                    if (entry_end > attr_buf.len or entry_end < entry_start) return null;
+                    entry_offset = entry_end;
+                    var cursor = entry_start + 4;
+                    const returned_common = readLe32(&attr_buf, cursor);
+                    const returned_vol = readLe32(&attr_buf, cursor + 4);
+                    const returned_dir = readLe32(&attr_buf, cursor + 8);
+                    const returned_file = readLe32(&attr_buf, cursor + 12);
+                    const returned_fork = readLe32(&attr_buf, cursor + 16);
+                    cursor += 20;
+                    if ((returned_common & darwin_attr_cmn_returned_attrs) == 0) return null;
+                    if ((returned_common & ~requested_common) != 0) return null;
+                    if (returned_vol != 0 or returned_dir != 0 or returned_fork != 0) return null;
+                    if ((returned_file & ~darwin_attr_file_datalength) != 0) return null;
+                    if ((returned_common & darwin_attr_cmn_name) == 0) return null;
+                    if (cursor + 8 > entry_end) return null;
+                    const name_offset_i32: i32 = @bitCast(readLe32(&attr_buf, cursor));
+                    const name_len: usize = @as(usize, readLe32(&attr_buf, cursor + 4));
+                    const ref_offset = cursor;
+                    cursor += 8;
+                    if (name_offset_i32 < 0) return null;
+                    const name_start = ref_offset + @as(usize, @intCast(name_offset_i32));
+                    if (name_start > entry_end or name_len == 0 or name_len > entry_end - name_start) return null;
+                    const raw_name = attr_buf[name_start .. name_start + name_len];
+                    const name = std.mem.sliceTo(raw_name, 0);
+                    if (name.len == 0) continue;
+                    if ((returned_common & darwin_attr_cmn_objtype) == 0) return null;
+                    if (cursor + 4 > entry_end) return null;
+                    const obj_type = readLe32(&attr_buf, cursor);
+                    cursor += 4;
+                    var bulk_mtime_ns: i96 = 0;
+                    var has_mtime = false;
+                    if ((returned_common & darwin_attr_cmn_modtime) != 0) {
+                        if (cursor + 16 > entry_end) return null;
+                        const sec = readLeI64(&attr_buf, cursor);
+                        const nsec = readLeI64(&attr_buf, cursor + 8);
+                        cursor += 16;
+                        bulk_mtime_ns = @intCast(@as(i128, sec) * std.time.ns_per_s + nsec);
+                        has_mtime = true;
+                    }
+                    var bulk_size: u64 = 0;
+                    var has_size = false;
+                    if ((returned_file & darwin_attr_file_datalength) != 0) {
+                        if (cursor + 8 > entry_end) return null;
+                        const raw_size = readLeI64(&attr_buf, cursor);
+                        cursor += 8;
+                        bulk_size = @bitCast(raw_size);
+                        has_size = true;
+                    }
+                    if (obj_type == darwin_vdir) {
+                        const child_rel = try joinRelativeDir(allocator, rel_dir, name);
+                        try dir_queue.append(allocator, child_rel);
+                        continue;
+                    }
+                    if (obj_type != darwin_vreg and obj_type != darwin_vlnk) continue;
+                    if (!isFontFile(name)) continue;
+                    if (stamps.items.len >= options.max_files) break :queue_loop;
+                    const rel_len = if (rel_dir.len == 0) name.len else rel_dir.len + 1 + name.len;
+                    const needs_separator = root.len != 0 and root[root.len - 1] != std.fs.path.sep;
+                    const relative_offset = root.len + @intFromBool(needs_separator);
+                    const full_path = try allocator.alloc(u8, relative_offset + rel_len);
+                    @memcpy(full_path[0..root.len], root);
+                    if (needs_separator) full_path[root.len] = std.fs.path.sep;
+                    const rel_out = full_path[relative_offset..];
+                    if (rel_dir.len == 0) {
+                        @memcpy(rel_out, name);
+                    } else {
+                        @memcpy(rel_out[0..rel_dir.len], rel_dir);
+                        rel_out[rel_dir.len] = std.fs.path.sep;
+                        @memcpy(rel_out[rel_dir.len + 1 ..], name);
+                    }
+                    var mtime_ns = bulk_mtime_ns;
+                    var size = bulk_size;
+                    if (obj_type != darwin_vreg or !has_mtime or !has_size) {
+                        const stat = root_dir.statFile(io, rel_out, .{}) catch continue;
+                        mtime_ns = stat.mtime.nanoseconds;
+                        size = stat.size;
+                    }
+                    try stamps.append(allocator, .{
+                        .path = full_path,
+                        .mtime_ns = mtime_ns,
+                        .size = size,
+                    });
+                }
+            }
         }
     }
     std.mem.sort(metadata_cache.FileStamp, stamps.items, {}, lessThanStamp);
@@ -1301,4 +1565,39 @@ test "index selects faces by opsz axis range" {
     }, .{ .roots = &roots }) orelse return error.TestUnexpectedResult;
     try std.testing.expectEqualStrings("OpticalSans-Display", display.postscript_name);
     try std.testing.expectEqual(@as(?f32, 64), display.opsz_default);
+}
+
+
+test "macOS bulk stamp scan matches portable walker" {
+    if (comptime builtin.os.tag != .macos) return error.SkipZigTest;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    try tmp.dir.createDirPath(io, "nested/deeper");
+    const font = try test_font.buildTestFont(std.testing.allocator, .{
+        .family = "Bulk Sans",
+        .postscript_name = "BulkSans-Regular",
+    });
+    defer std.testing.allocator.free(font);
+    try tmp.dir.writeFile(io, .{ .sub_path = "Root.ttf", .data = font });
+    try tmp.dir.writeFile(io, .{ .sub_path = "nested/Nested.otf", .data = font });
+    try tmp.dir.writeFile(io, .{ .sub_path = "nested/deeper/Deep.ttc", .data = font });
+    try tmp.dir.writeFile(io, .{ .sub_path = "nested/ignore.txt", .data = "not a font" });
+    try tmp.dir.symLink(io, "nested/Nested.otf", "Link.ttf", .{});
+    var path_buffer: [std.Io.Dir.max_path_bytes]u8 = undefined;
+    const root_len = try tmp.dir.realPath(io, &path_buffer);
+    const roots = [_][]const u8{path_buffer[0..root_len]};
+    const options = Options{ .roots = &roots, .max_files = 16 };
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const bulk = (try collectFileStampsMacos(io, arena.allocator(), &roots, options)) orelse
+        return error.TestUnexpectedResult;
+    const generic = try collectFileStampsGeneric(io, arena.allocator(), &roots, options);
+    try std.testing.expectEqual(@as(usize, 4), bulk.len);
+    try std.testing.expectEqual(generic.len, bulk.len);
+    for (generic, bulk) |expected, actual| {
+        try std.testing.expectEqualStrings(expected.path, actual.path);
+        try std.testing.expectEqual(expected.mtime_ns, actual.mtime_ns);
+        try std.testing.expectEqual(expected.size, actual.size);
+    }
 }
