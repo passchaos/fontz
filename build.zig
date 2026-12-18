@@ -42,6 +42,15 @@ pub fn build(b: *std.Build) void {
     const coverage_matching_step = b.step("test-coverage-matching", "Run coverage-aware catalog matching regressions");
     coverage_matching_step.dependOn(&run_coverage_matching_tests.step);
     test_step.dependOn(&run_coverage_matching_tests.step);
+    const discovery_alias_bench = b.addExecutable(.{
+        .name = "fontz-discovery-alias-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/discovery_alias_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    b.step("build-discovery-alias-bench", "Build full eight-limit alias discovery benchmark").dependOn(&b.addInstallArtifact(discovery_alias_bench, .{}).step);
     const query_cache_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/query_cache_test_root.zig"),

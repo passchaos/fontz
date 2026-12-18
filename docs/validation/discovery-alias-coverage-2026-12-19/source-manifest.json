@@ -1,0 +1,263 @@
+{
+  "benchmark_sha256": "019f8bd3c311da7fe4f5ab52e8f6a958e06b6866307492b2f0832fce7fd9d2ae",
+  "kernel_sha256": "06943c0bc47ea26c24b735ce686ea24350fdb67c7bf89e4f8bce7de373f97755",
+  "collector_sha256": "9077d117cbc0dd8c2301943666ec506e6d9b0a7a54648b8fbb596b05a9762966",
+  "variants": {
+    "baseline": {
+      "head": "b43052d438e505b0a0dfe7677ffe1df56d717f4f",
+      "binary_sha256": "e9dedb7197ac3e7e9bb926548871a3183c0bb8c3b768741525aba81a65248c5c",
+      "source_sha256": {
+        "root": "3b95f786dc5a9ba35fbcdfe19fb4517fc809cb8a730fe386b4bff04a9033e133",
+        "pure_discovery": "2c9eda39cb737b4a844dd643602a6912e0025e0440a422fda1674ae209f3750d",
+        "query_cache": "cf1c6f3e3c78756d5336a817b4fff9cc1cd7fc765ca08a8aede00e0df5a47a5f",
+        "types": "86d5aae6faf9d39d839142472d0b50fdfd4da70514a6ae4b04f9da9856a88b6f",
+        "coverage_filter": "5e0326f3c1369d6f4553d2860ac26c96fb0425a3dfd9d01f247f25d1387b2260",
+        "coverage_cache": "e99fd0f27b1ceede3ac10af217a0d329b11261402aa177f01a582f0e64d10b58",
+        "matching": "2f566d3ec6831be59f9780aa13764013bcbb48c13db92b32e9ffa285656f566c",
+        "metadata_index": "17c238a682eed46f4e3a7764b59f5fd3d062b63173a1a41a1f37e1fff4009cb7",
+        "metadata_parse": "52d128fa4bcde5ff10431e7878b5d9aa6c4388c3a1c8a42a804a5d2a9fde7e9a",
+        "cmap": "e973fa66d523309e29737470493dc3f9a30ded6c665049f79a6e624f09d2388d",
+        "fixture_builder": "dd686b3256b8d62f523227aa89bb105e1b895c884661c12949173f87ed012bbc",
+        "fallback_paths": "56b8d17e30e25ef227b3149f39b542d945e4c747bd485d33668be042c88cea9d"
+      },
+      "source_paths": {
+        "root": "src/root.zig",
+        "pure_discovery": "src/pure_discovery.zig",
+        "query_cache": "src/query_cache.zig",
+        "types": "src/types.zig",
+        "coverage_filter": "src/metadata/coverage_filter.zig",
+        "coverage_cache": "src/metadata/coverage_cache.zig",
+        "matching": "src/metadata/matching.zig",
+        "metadata_index": "src/metadata/index.zig",
+        "metadata_parse": "src/metadata/parse.zig",
+        "cmap": "src/metadata/cmap.zig",
+        "fixture_builder": "src/metadata/test_font.zig",
+        "fallback_paths": "src/fallback_paths.zig"
+      }
+    },
+    "candidate": {
+      "head": "b43052d438e505b0a0dfe7677ffe1df56d717f4f",
+      "binary_sha256": "76ae70cd8e76c991aca4b89163aead6ad0e7e32d72599758ef3b4f7cc8185c57",
+      "source_sha256": {
+        "root": "3b95f786dc5a9ba35fbcdfe19fb4517fc809cb8a730fe386b4bff04a9033e133",
+        "pure_discovery": "fd97d9e6911e93ca368d4161ca647f648b6ffca6e379938bbca110dfb3ac199e",
+        "query_cache": "cf1c6f3e3c78756d5336a817b4fff9cc1cd7fc765ca08a8aede00e0df5a47a5f",
+        "types": "86d5aae6faf9d39d839142472d0b50fdfd4da70514a6ae4b04f9da9856a88b6f",
+        "coverage_filter": "c17ea9ddea7ae5268ce828e4107ff73537af49809e9fd653b6536a29df16ed91",
+        "coverage_cache": "875dd94becbb12dd206c909a97a84e6b48a2c6c28ba77ca7c299f3b638f067d4",
+        "matching": "2f566d3ec6831be59f9780aa13764013bcbb48c13db92b32e9ffa285656f566c",
+        "metadata_index": "17c238a682eed46f4e3a7764b59f5fd3d062b63173a1a41a1f37e1fff4009cb7",
+        "metadata_parse": "52d128fa4bcde5ff10431e7878b5d9aa6c4388c3a1c8a42a804a5d2a9fde7e9a",
+        "cmap": "e973fa66d523309e29737470493dc3f9a30ded6c665049f79a6e624f09d2388d",
+        "fixture_builder": "dd686b3256b8d62f523227aa89bb105e1b895c884661c12949173f87ed012bbc",
+        "fallback_paths": "56b8d17e30e25ef227b3149f39b542d945e4c747bd485d33668be042c88cea9d"
+      },
+      "source_paths": {
+        "root": "src/root.zig",
+        "pure_discovery": "src/pure_discovery.zig",
+        "query_cache": "src/query_cache.zig",
+        "types": "src/types.zig",
+        "coverage_filter": "src/metadata/coverage_filter.zig",
+        "coverage_cache": "src/metadata/coverage_cache.zig",
+        "matching": "src/metadata/matching.zig",
+        "metadata_index": "src/metadata/index.zig",
+        "metadata_parse": "src/metadata/parse.zig",
+        "cmap": "src/metadata/cmap.zig",
+        "fixture_builder": "src/metadata/test_font.zig",
+        "fallback_paths": "src/fallback_paths.zig"
+      }
+    }
+  },
+  "source_fonts": [
+    {
+      "source": "portable",
+      "path": "/tmp/fontz-discovery-alias-v1-34645624010bc8a45fd9060398717657c3a4d5213f4642b56150e35411948679/alias64.ttf",
+      "original_path": null,
+      "sha256": "2b9668f193bdd05696c91ed550c1ea12e17aae53001a330ab7748475c4a32b46",
+      "bytes": 7632,
+      "family": "Alias Coverage",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 63,
+      "opsz_min": 8,
+      "opsz_default": 20,
+      "opsz_max": 72
+    },
+    {
+      "source": "portable",
+      "path": "/tmp/fontz-discovery-alias-v1-34645624010bc8a45fd9060398717657c3a4d5213f4642b56150e35411948679/alias1.ttf",
+      "original_path": null,
+      "sha256": "aa1afec88bc0ad889ac6262faea77ce01d22ccc734db54e26f717e4b2adac7d8",
+      "bytes": 816,
+      "family": "One Alias",
+      "face_index": 0,
+      "default_weight": 700,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": 8,
+      "opsz_default": 20,
+      "opsz_max": 72
+    },
+    {
+      "source": "portable",
+      "path": "/tmp/fontz-discovery-alias-v1-34645624010bc8a45fd9060398717657c3a4d5213f4642b56150e35411948679/static.ttf",
+      "original_path": null,
+      "sha256": "3e83b8fc6f6150277d5cb673c4335968158629be1284b1c5bb46bc253584a21e",
+      "bytes": 720,
+      "family": "Static Alias",
+      "face_index": 0,
+      "default_weight": 700,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": null,
+      "opsz_default": null,
+      "opsz_max": null
+    },
+    {
+      "source": "portable",
+      "path": "/tmp/fontz-discovery-alias-v1-34645624010bc8a45fd9060398717657c3a4d5213f4642b56150e35411948679/covered.ttf",
+      "original_path": null,
+      "sha256": "5e8edbf1125ab7175e5d6fe2ef23ea43b2e56880d987a4ddc0cdc9e253702771",
+      "bytes": 852,
+      "family": "Alias Covered",
+      "face_index": 0,
+      "default_weight": 700,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": 8,
+      "opsz_default": 12,
+      "opsz_max": 72
+    },
+    {
+      "source": "real",
+      "path": "/tmp/fontz-discovery-alias-v1-257eb74e8c1046792a292c260e528a2de7084ecb89c2c1335d9aef15ee474ff2/source-0.ttf",
+      "original_path": "/System/Library/Fonts/SFNS.ttf",
+      "sha256": "2bfd40dc72e6759e248f82a52a40d551338979fffc9b5c070e685b4b7ad19e66",
+      "bytes": 7909644,
+      "family": "System Font",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 368,
+      "opsz_min": 17,
+      "opsz_default": 28,
+      "opsz_max": 96
+    },
+    {
+      "source": "real",
+      "path": "/tmp/fontz-discovery-alias-v1-257eb74e8c1046792a292c260e528a2de7084ecb89c2c1335d9aef15ee474ff2/source-1.ttf",
+      "original_path": "/Users/bytedance/project-z/rail/assets/fonts/Lilex-Regular.ttf",
+      "sha256": "8a467ad5a1941dc7c9cebaee34e3ed9364a73b48393034e363e4b528bd711d04",
+      "bytes": 194308,
+      "family": "Lilex",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": null,
+      "opsz_default": null,
+      "opsz_max": null
+    },
+    {
+      "source": "real",
+      "path": "/tmp/fontz-discovery-alias-v1-257eb74e8c1046792a292c260e528a2de7084ecb89c2c1335d9aef15ee474ff2/source-2.ttf",
+      "original_path": "/Users/bytedance/project-z/rail/assets/fonts/IBMPlexSans-Regular.ttf",
+      "sha256": "975dcda37d80f038dcd143c22e33ca2d97a0cc5a929aace1c749153b0fe1afa5",
+      "bytes": 200500,
+      "family": "IBM Plex Sans",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": null,
+      "opsz_default": null,
+      "opsz_max": null
+    },
+    {
+      "source": "real",
+      "path": "/tmp/fontz-discovery-alias-v1-257eb74e8c1046792a292c260e528a2de7084ecb89c2c1335d9aef15ee474ff2/source-3.ttf",
+      "original_path": "/Users/bytedance/project-z/rail/assets/fonts/NotoSansMonoCJKsc-Regular.otf",
+      "sha256": "ec04cc376b34887cedbdf84074e2e226ed2761eeabdcb9173fc1dd7bfd153ef7",
+      "bytes": 16393784,
+      "family": "Noto Sans Mono CJK SC",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": null,
+      "opsz_default": null,
+      "opsz_max": null
+    },
+    {
+      "source": "real",
+      "path": "/tmp/fontz-discovery-alias-v1-257eb74e8c1046792a292c260e528a2de7084ecb89c2c1335d9aef15ee474ff2/source-4.ttf",
+      "original_path": "/Users/bytedance/Work/harfrust/harfrust/benches/fonts/NotoSansDevanagari-Regular.ttf",
+      "sha256": "11fa517464dbd568e855e449650a9004d1072c4a54ac1845aaafc462c0652b64",
+      "bytes": 204336,
+      "family": "Noto Sans Devanagari",
+      "face_index": 0,
+      "default_weight": 400,
+      "stretch": 100,
+      "style": "normal",
+      "named_instance_records": 0,
+      "opsz_min": null,
+      "opsz_default": null,
+      "opsz_max": null
+    }
+  ],
+  "static_fallback_source_fonts": [
+    {
+      "source": "portable",
+      "path": "/System/Library/Fonts/LastResort.otf",
+      "face_index": 0,
+      "sha256": "31eee5cd991e615fa7c8288555ace70b1170b4c18e35cbd18cf49428aa41838c",
+      "bytes": 2532
+    },
+    {
+      "source": "portable",
+      "path": "/System/Library/Fonts/Kohinoor.ttc",
+      "face_index": 0,
+      "sha256": "464b1d1eb2bde3bdd68bed5a2e87af1c54c35712ba532d2c7ec9822be17a01d7",
+      "bytes": 1400200
+    },
+    {
+      "source": "portable",
+      "path": "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+      "face_index": 0,
+      "sha256": "876af2cd4854644e7f3e7feb2f688997fdb3343c6df6693611209c9dfb47ccec",
+      "bytes": 23278008
+    },
+    {
+      "source": "real",
+      "path": "/System/Library/Fonts/LastResort.otf",
+      "face_index": 0,
+      "sha256": "31eee5cd991e615fa7c8288555ace70b1170b4c18e35cbd18cf49428aa41838c",
+      "bytes": 2532
+    },
+    {
+      "source": "real",
+      "path": "/System/Library/Fonts/Kohinoor.ttc",
+      "face_index": 0,
+      "sha256": "464b1d1eb2bde3bdd68bed5a2e87af1c54c35712ba532d2c7ec9822be17a01d7",
+      "bytes": 1400200
+    },
+    {
+      "source": "real",
+      "path": "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+      "face_index": 0,
+      "sha256": "876af2cd4854644e7f3e7feb2f688997fdb3343c6df6693611209c9dfb47ccec",
+      "bytes": 23278008
+    }
+  ],
+  "all_report_sources_and_runtime_fonts_verified": true,
+  "decision": "not adopted: five complete API time gates failed; keep production at b43052d"
+}
