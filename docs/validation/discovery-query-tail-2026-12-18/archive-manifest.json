@@ -1,0 +1,225 @@
+{
+  "archive": "discovery-query-tail-2026-12-18",
+  "artifacts": {
+    "README.md": {
+      "bytes": 6876,
+      "sha256": "5cba97b5e3ffc6b7d928a7342aba464ffd303f6babf8548b7b251c746a90af35"
+    },
+    "baseline-query-cache.zig.gz": {
+      "bytes": 2906,
+      "origin": "/tmp/fontz-query-20261218/base-src/src/query_cache.zig",
+      "sha256": "4030e675f27dc19b2a58ce08b0b34e0e84d3c685e339ea37e5ff711b720a3787",
+      "uncompressed_bytes": 12136,
+      "uncompressed_sha256": "db14ab8462247d70499667f51bb801283f61d19a964bd7b3f161dcd1207c15d4"
+    },
+    "compare.py": {
+      "bytes": 23099,
+      "origin": "/tmp/fontz-query-20261218/compare.py",
+      "sha256": "8925f833598965f5a84e3f11662087a7b865bfb536c5dead90c247af6043a7d2"
+    },
+    "discovery_query_bench.zig.gz": {
+      "bytes": 9585,
+      "origin": "/Users/bytedance/project-z/fontz/src/discovery_query_bench.zig",
+      "sha256": "fc4b665eeab5fe212a27af3c40b3b7631f352ac48469d4b4a803989374796d08",
+      "uncompressed_bytes": 37397,
+      "uncompressed_sha256": "b247e35440ff4e37e8e7df1e6f35321acaba29bb287643dece43dafa8ccb71dc"
+    },
+    "first-entry-build.log.gz": {
+      "bytes": 163,
+      "origin": "/tmp/fontz-query-20261218/first-entry-build.log",
+      "sha256": "6e23e8d123f550efa4049593a92e1975e2496168df11dc8139a794763d43689d",
+      "uncompressed_bytes": 213,
+      "uncompressed_sha256": "0c48560c8c7eb33e1767c58b54c8aa69a05eac6d88aa8729d50b08405826d4dc"
+    },
+    "first-entry-pilot.json.gz": {
+      "bytes": 58710,
+      "origin": "/tmp/fontz-query-20261218/first-entry-pilot.json",
+      "sha256": "4a516cfba722eb6775ce7fd881f0c3ef459070f4669bc7f047eb6b4c3a2e9689",
+      "uncompressed_bytes": 565989,
+      "uncompressed_sha256": "a66f1e9064f7df8ae567f8d990831ffc4b8841a2bceb579e7ed8d7a4d4b95e3d"
+    },
+    "first-entry-proposal.diff.gz": {
+      "bytes": 583,
+      "origin": "/tmp/fontz-query-20261218/first-entry-proposal.diff",
+      "sha256": "4ed716bb74ca320eae1e8648cf5a6b8098e8c0e577ffad4a65de15753aef6f48",
+      "uncompressed_bytes": 1851,
+      "uncompressed_sha256": "b13b1a3fc3d5039766eb78411a6bb273f9ef3c224f267d30806f89f770e323a6"
+    },
+    "first-entry-query-cache.zig.gz": {
+      "bytes": 3035,
+      "origin": "/tmp/fontz-query-20261218/first-entry-basic-query-cache.zig",
+      "sha256": "9f61f46d5c55b1b80a63b4291c733e8ecd716149743440e80511f0ab63462b75",
+      "uncompressed_bytes": 12717,
+      "uncompressed_sha256": "dfd69b66b0d3ed19df7e6965d4732d0eebc7e6842d376a3f30bc69c96416b336"
+    },
+    "first-entry-source-manifest.json.gz": {
+      "bytes": 4127,
+      "origin": "/tmp/fontz-query-20261218/first-entry-source-manifest.json",
+      "sha256": "20e424c415f7fd0e1df63b37c7f5ad67f692016cb6f3233c38e5a073a0b6c2d2",
+      "uncompressed_bytes": 11316,
+      "uncompressed_sha256": "fbf4aaf9ebad1aaf9e9122d86cf845beaefda8734538e6b27869f565f201ddcb"
+    },
+    "first-entry-tests-Debug.log.gz": {
+      "bytes": 277,
+      "origin": "/tmp/fontz-query-20261218/first-entry-tests-Debug.log",
+      "sha256": "56302861202749d6b7c27f1e0907bc7dd6e95c4727b0caefa909e73a27fc1ed8",
+      "uncompressed_bytes": 396,
+      "uncompressed_sha256": "b35542e08cd4983c66dc30d797a4d54fbb1dc74b4eb28030f38507c9be330dcc"
+    },
+    "first-entry-tests-ReleaseFast.log.gz": {
+      "bytes": 279,
+      "origin": "/tmp/fontz-query-20261218/first-entry-tests-ReleaseFast.log",
+      "sha256": "d63da0eef002e46b0a3bb6a0adfd0d19682af1aebe7c5f0cdda6ff10bef2da97",
+      "uncompressed_bytes": 402,
+      "uncompressed_sha256": "069f90c4ff1c42d8dae02cae976be20637bd84e674d14a98fc096f4c303dd7cf"
+    },
+    "main-source-snapshot.json.gz": {
+      "bytes": 3591,
+      "origin": "read-only main65src snapshot",
+      "sha256": "bcd5336fec3ca9b26e2abb97b8ebe8baaf76bef11145c9d285c1c5a4bd4cfe89",
+      "uncompressed_bytes": 10022,
+      "uncompressed_sha256": "cc3c0af4c5df4866de820356f177366c35706520c03e3d9135ce324874030854"
+    },
+    "pointer-tail-build.log.gz": {
+      "bytes": 198,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-build.log",
+      "sha256": "956c9aac255f01f8d5ec926d1a04020183b8c399a5969ea5998eff6be69f6425",
+      "uncompressed_bytes": 296,
+      "uncompressed_sha256": "2387c6af984080e4a8869063eab99d62966264cf4b06cc59ade79de4fece064f"
+    },
+    "pointer-tail-main-tests.log.gz": {
+      "bytes": 282,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-main-tests.log",
+      "sha256": "93c406266b4d1d07f80c73a3fba8c6349a4cf4760a540829c22c45a2aaaf4891",
+      "uncompressed_bytes": 404,
+      "uncompressed_sha256": "350358c29ad997eef2eb55c15831f20c6bc1f5b06f1a0fa835480d714d2a6faf"
+    },
+    "pointer-tail-pilot.json.gz": {
+      "bytes": 58700,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-pilot.json",
+      "sha256": "2eda99e948cd3571ceee91fcd7317c4d46e67f14df249251f21ae666739c828e",
+      "uncompressed_bytes": 565923,
+      "uncompressed_sha256": "5b4a680ee0f805700d1c9019cb029658cb1e9b69aee2506d39423c58dcf0747a"
+    },
+    "pointer-tail-proposal.diff.gz": {
+      "bytes": 1034,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-proposal.diff",
+      "sha256": "1b4562ab2fb1fd77b0f82f9ef1f9548b47a60e644a366b85d6477edb7358a35a",
+      "uncompressed_bytes": 3187,
+      "uncompressed_sha256": "79d318a4d3ce4f444d3606e8d4643e36b8c16cc4d60910a291d016011d88d6c1"
+    },
+    "pointer-tail-qualified.json.gz": {
+      "bytes": 133997,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-qualified.json",
+      "sha256": "3d3d654ce805fe3975c97345c3e3d42ac7a47d9c0d089140540dad6dfe5806dd",
+      "uncompressed_bytes": 1306301,
+      "uncompressed_sha256": "0962c76d1b280e9e7ee1e9bdda54f6ca7e6ed06cacfba416e1571975cf120ca2"
+    },
+    "pointer-tail-query-cache.zig.gz": {
+      "bytes": 3172,
+      "origin": "/tmp/fontz-query-20261218/first-entry-src/src/query_cache.zig",
+      "sha256": "cb6c9950b5351070cc3cb70de66c9346e6a95dcc3dc78ae30b654486550b76e6",
+      "uncompressed_bytes": 13237,
+      "uncompressed_sha256": "cf1c6f3e3c78756d5336a817b4fff9cc1cd7fc765ca08a8aede00e0df5a47a5f"
+    },
+    "pointer-tail-source-manifest.json.gz": {
+      "bytes": 4325,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-source-manifest.json",
+      "sha256": "1db22932fe27bb8d80ac22b8823feb09be87f8afe2760ba54d46dfccf6828d89",
+      "uncompressed_bytes": 11659,
+      "uncompressed_sha256": "a02ae20a229b056f02ee29473e5f9e153fe200825800adf2d8a201df3f379b06"
+    },
+    "pointer-tail-tests-Debug.log.gz": {
+      "bytes": 276,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-tests-Debug.log",
+      "sha256": "d3397e0fe3bd22658db00071f299baf77276f57fe608a92a76c3e5303dbcf4bd",
+      "uncompressed_bytes": 398,
+      "uncompressed_sha256": "308115c024d81402dd20a77bfc1267268e57afaff3e21521259bba496306a159"
+    },
+    "pointer-tail-tests-ReleaseFast.log.gz": {
+      "bytes": 349,
+      "origin": "/tmp/fontz-query-20261218/pointer-tail-tests-ReleaseFast.log",
+      "sha256": "b7dc87bbcdc6eaea1b97640fd98dabc9796397a841779a7f53bbacb97f115dc4",
+      "uncompressed_bytes": 678,
+      "uncompressed_sha256": "72363742f44496963eddd70d6c422ab3f17f27bf1ba4425e27f82712465abd8e"
+    },
+    "recompute.py": {
+      "bytes": 17194,
+      "sha256": "c2e5cc03e5d806df2af4c09d36ca4126745e8006c7120c2ef0fd18184e3e2204"
+    },
+    "selective-tail-build.log.gz": {
+      "bytes": 161,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-build.log",
+      "sha256": "25e52ff0fd2e83bbe21ec43339b169dace44e1e1aefc6d01e8d270db98c03aa1",
+      "uncompressed_bytes": 215,
+      "uncompressed_sha256": "9d34eb092e1896c4b76fbf1400304634f9ee14c12e42537b10a7ace266360b69"
+    },
+    "selective-tail-pilot.json.gz": {
+      "bytes": 58660,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-pilot.json",
+      "sha256": "6f3950dc0a2a3de85b00ab5d648d41c7a7678c51a9c7c19c46e031a327334109",
+      "uncompressed_bytes": 565877,
+      "uncompressed_sha256": "3b64f762a67ea8e86dc191e7fe0684985ee0dbbd823f0da266cf2c7bbe9b08b4"
+    },
+    "selective-tail-proposal.diff.gz": {
+      "bytes": 1028,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-proposal.diff",
+      "sha256": "c98ec0d6c4c2621fde19d8d17c5ec9757535ecfb5229c7af4ce823cb1183630a",
+      "uncompressed_bytes": 3180,
+      "uncompressed_sha256": "ec7d59ad10faaf77766137349bbacfeef501ffd8bfd65401ab27d86393ebd307"
+    },
+    "selective-tail-query-cache.zig.gz": {
+      "bytes": 3172,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-query-cache.zig",
+      "sha256": "cd4d4323e5f7190636026ea5716f7dbc2d9422fc89a87e20c4a10a6484438b7c",
+      "uncompressed_bytes": 13230,
+      "uncompressed_sha256": "c4ff9f7fa94600825fea245677a4ddf36763f0e08f958cba8d5fa06c14b70d09"
+    },
+    "selective-tail-source-manifest.json.gz": {
+      "bytes": 4248,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-source-manifest.json",
+      "sha256": "024b88aba99554e7ae57d67cd327ef87d2ab23d22c7a413e649fda29a25aa181",
+      "uncompressed_bytes": 11577,
+      "uncompressed_sha256": "625165dde30b7f7351bc6e1f487752e842178f3b54b9fbf0d4d48d4aced58441"
+    },
+    "selective-tail-tests-Debug.log.gz": {
+      "bytes": 275,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-tests-Debug.log",
+      "sha256": "ad6d97b8411573772f997bf571b3c161bdbb165b55ff3d9eb3ba96424523d57a",
+      "uncompressed_bytes": 398,
+      "uncompressed_sha256": "8a6a9140df1199aaf4791b5a020a31740d2a074096927a6900ecb480cf10a7fb"
+    },
+    "selective-tail-tests-ReleaseFast.log.gz": {
+      "bytes": 349,
+      "origin": "/tmp/fontz-query-20261218/selective-tail-tests-ReleaseFast.log",
+      "sha256": "e323f2ee7103b27476f49c9bf1190e98faebfaf630b36e5dfd39bd0d80812c97",
+      "uncompressed_bytes": 678,
+      "uncompressed_sha256": "ccd13187be1b5954c4e35f3b16a7c1b03d0861d0ded30ba0cec09aa4d9d45c9d"
+    },
+    "summary.json": {
+      "bytes": 31701,
+      "sha256": "e409a0dcd3e42d96288dd5ffdf17578421bb3315c59ec23b5732814ea571851e"
+    },
+    "tail-negative-query-cache-tests.zig.gz": {
+      "bytes": 3458,
+      "origin": "/tmp/fontz-query-20261218/first-entry-src/src/query_cache_equivalence_tests.zig",
+      "sha256": "cfacaf50be25466df48f7bbdf7ddf3c60ca3aee018aaead9e8407e7ed36c581c",
+      "uncompressed_bytes": 16805,
+      "uncompressed_sha256": "dbb0fb2ddb91eee922a7cd879c8d425906f27f3d8571490debb8535b189eb25c"
+    },
+    "typed-method-proof.json": {
+      "bytes": 345,
+      "sha256": "e17d350efec89b226a4b217fb79c77dcc9c7e32107d89108e296e2d6841bef81"
+    }
+  },
+  "excluded": [
+    "binaries",
+    "fonts",
+    "build caches"
+  ],
+  "phase": "finalized",
+  "pointer_decision": "adopted after7-round14case gates and main RF10",
+  "prior_archive_unchanged": "discovery-query-cache-2026-12-18",
+  "schema_version": 1,
+  "source_manifest_state": "exact frozen isolated snapshots; original status labels preserved"
+}

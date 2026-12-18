@@ -306,3 +306,32 @@ test "query cache equivalence evicts least recently used at 32 entries with reta
     try expectPayload(held, true);
     try expectPayload(latest, true);
 }
+
+test "query cache equivalence reaches tail negative after different codepoint and language entries" {
+    var cache = cache_mod.Cache.init(a);
+    defer cache.deinit();
+    var target = base;
+    target.language = "ja";
+    var different_codepoint = target;
+    different_codepoint.required_codepoint = 0x4e00;
+    var different_language = target;
+    different_language.language = "en";
+    try put(&cache, different_codepoint, coverage, 11, 17, true);
+    try put(&cache, different_language, coverage, 11, 17, true);
+    try put(&cache, target, coverage, 11, 17, false);
+    try std.testing.expectEqual(@as(usize, 3), cache.stats(11).cache_entries);
+
+    // Public hits keep insertion order and identify both preceding positive
+    // entries. The target must reach the later negative entry, using the same
+    // fail-at-zero output allocator and counter/stamp checks as every hit.
+    var first = try hit(&cache, different_codepoint, coverage, 11, 17, true);
+    defer first.deinit();
+    var second = try hit(&cache, different_language, coverage, 11, 17, true);
+    defer second.deinit();
+    var negative = try hit(&cache, target, coverage, 11, 17, false);
+    defer negative.deinit();
+    try std.testing.expect(negative.shared != first.shared and negative.shared != second.shared);
+    try std.testing.expectEqual(@as(u64, 3), cache.hits);
+    try std.testing.expectEqual(@as(u64, 0), cache.misses);
+    try std.testing.expectEqual(@as(u64, 6), cache.stamp);
+}

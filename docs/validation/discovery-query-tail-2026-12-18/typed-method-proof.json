@@ -1,0 +1,10 @@
+{
+  "existing_fallback_flag_routes_tail": true,
+  "first_generation_epoch_before_key": true,
+  "inline_get_and_strict_eql": true,
+  "no_new_state_or_allocation_path": true,
+  "noinline_typed_stateless_tail": true,
+  "original_equality_order": true,
+  "pointer_only_self_type_changed": true,
+  "readonly_pointer_not_returned_or_retained": true
+}

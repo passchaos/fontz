@@ -70,7 +70,8 @@ const Key = struct {
         self.* = undefined;
     }
 
-    fn eql(self: Key, query: types.Query, coverage: CoverageRequest) bool {
+    inline fn eql(self: *const Key, query: types.Query, coverage: CoverageRequest) bool {
+        @setFloatMode(.strict);
         return std.mem.eql(u8, self.family, query.family) and
             optionalStringEql(self.postscript_name, query.postscript_name) and
             optionalStringEql(self.language, query.language) and
@@ -164,7 +165,7 @@ pub const Cache = struct {
         self.entries.clearRetainingCapacity();
     }
 
-    pub fn get(
+    pub inline fn get(
         self: *Cache,
         query: types.Query,
         coverage: CoverageRequest,
@@ -172,18 +173,28 @@ pub const Cache = struct {
         index_generation: u64,
         out_allocator: std.mem.Allocator,
     ) !?types.Resolution {
-        for (self.entries.items) |*entry| {
-            if (entry.generation != generation or
-                entry.index_generation != index_generation or
-                !entry.key.eql(query, coverage)) continue;
-            self.stamp +%= 1;
-            entry.stamp = self.stamp;
-            self.hits += 1;
-            if (entry.resolution.shared != null) return entry.resolution.retain();
-            return try entry.resolution.clone(out_allocator);
-        }
+        const items = self.entries.items;
+        const matched: ?*Entry = if (items.len != 0) blk: {
+            const first = &items[0];
+            if (first.generation == generation and
+                first.index_generation == index_generation and
+                first.key.eql(query, coverage)) break :blk first;
+            break :blk if (coverage.allow_catalog_fallback)
+                findTail(true, items[1..], query, coverage, generation, index_generation)
+            else
+                findTail(false, items[1..], query, coverage, generation, index_generation);
+        } else null;
+        if (matched) |entry| return try self.retainHit(entry, out_allocator);
         self.misses += 1;
         return null;
+    }
+
+    inline fn retainHit(self: *Cache, entry: *Entry, out_allocator: std.mem.Allocator) !types.Resolution {
+        self.stamp +%= 1;
+        entry.stamp = self.stamp;
+        self.hits += 1;
+        if (entry.resolution.shared != null) return entry.resolution.retain();
+        return try entry.resolution.clone(out_allocator);
     }
 
     /// Adopt `resolution` into the cache. The caller must not deinit it after a
@@ -232,6 +243,22 @@ pub const Cache = struct {
         };
     }
 };
+
+noinline fn findTail(
+    comptime filter_primary: bool,
+    items: []Entry,
+    query: types.Query,
+    coverage: CoverageRequest,
+    generation: u64,
+    index_generation: u64,
+) ?*Entry {
+    for (items) |*entry| {
+        if (entry.generation != generation or entry.index_generation != index_generation) continue;
+        if (filter_primary and entry.key.required_codepoint != query.required_codepoint) continue;
+        if (entry.key.eql(query, coverage)) return entry;
+    }
+    return null;
+}
 
 fn optionalStringEql(a: ?[]const u8, b: ?[]const u8) bool {
     if (a == null or b == null) return a == null and b == null;
