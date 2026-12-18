@@ -42,6 +42,28 @@ pub fn build(b: *std.Build) void {
     const coverage_matching_step = b.step("test-coverage-matching", "Run coverage-aware catalog matching regressions");
     coverage_matching_step.dependOn(&run_coverage_matching_tests.step);
     test_step.dependOn(&run_coverage_matching_tests.step);
+    const query_cache_tests = b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/query_cache_test_root.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+        .filters = &.{"query cache"},
+    });
+    const query_cache_test_step = b.step("test-query-cache", "Verify query-key equivalence and retained resolution ownership");
+    const run_query_cache_tests = b.addRunArtifact(query_cache_tests);
+    query_cache_test_step.dependOn(&run_query_cache_tests.step);
+    test_step.dependOn(&run_query_cache_tests.step);
+    const discovery_query_bench = b.addExecutable(.{
+        .name = "fontz-discovery-query-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/discovery_query_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const discovery_query_step = b.step("bench-discovery-query", "Build full real-font discovery and query-cache benchmark");
+    discovery_query_step.dependOn(&b.addInstallArtifact(discovery_query_bench, .{}).step);
     const coverage_probes_tests = b.addTest(.{
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/coverage_probes_tests.zig"),

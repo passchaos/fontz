@@ -1,0 +1,540 @@
+{
+  "archive_encoding": {
+    "compression_level": 6,
+    "gzip_filename": "",
+    "gzip_mtime": 0
+  },
+  "archived_final_runner_sha256": "8925f833598965f5a84e3f11662087a7b865bfb536c5dead90c247af6043a7d2",
+  "baseline_commit": "f03a06cf8e50dd003235b759dabe54cc16e2d496",
+  "benchmark_and_tests_retained": true,
+  "both_candidates_rejected": true,
+  "date": "2026-12-18",
+  "measurement_scope": "one real Noto font, full public Discovery/query-cache API plus deinit, controlled max_candidates1/hi/opsz16; not actual Zui8 candidates/Rail13px zh-Hans or per-frame benefits",
+  "parallelism": "implementation and independent audit parallel; same-machine performance serialized",
+  "primary": {
+    "candidate_query_cache_sha256": "926a612b49b7e9af1cf6a1808bedc5a05dbffd2c9fb6dc9374ab663ef94507d4",
+    "case_count": 14,
+    "failed_case_keys": [
+      [
+        "single",
+        1,
+        "hit-first",
+        1
+      ],
+      [
+        "single",
+        1,
+        "hit-last",
+        1
+      ],
+      [
+        "single",
+        32,
+        "hit-first",
+        1
+      ],
+      [
+        "grapheme",
+        1,
+        "hit-first",
+        2
+      ],
+      [
+        "grapheme",
+        1,
+        "hit-last",
+        2
+      ],
+      [
+        "grapheme",
+        32,
+        "hit-first",
+        2
+      ]
+    ],
+    "failed_cases": 6,
+    "failed_cases_detail": [
+      {
+        "base_max": 30.419375,
+        "base_median": 26.934042,
+        "base_min": 26.443042,
+        "candidate_max": 31.049,
+        "candidate_median": 30.700458,
+        "candidate_min": 29.202792,
+        "candidate_over_base_ratio": 1.1398384988038557,
+        "capacity": 1,
+        "case": "single",
+        "mode": "hit-first",
+        "paired_ratio_max": 1.1664552436894364,
+        "paired_ratio_median": 1.0962100264229093,
+        "paired_ratios": [
+          1.1035976688266456,
+          1.1664552436894364,
+          1.1541735734158272,
+          1.0962100264229093,
+          1.084233550983547,
+          1.0206981570134166,
+          1.0355948257949725
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 26.637916,
+            "candidate_ns": 29.397542,
+            "candidate_over_base_ratio": 1.1035976688266456,
+            "round": 0
+          },
+          {
+            "base_ns": 26.443042,
+            "candidate_ns": 30.844625,
+            "candidate_over_base_ratio": 1.1664552436894364,
+            "round": 1
+          },
+          {
+            "base_ns": 26.586917,
+            "candidate_ns": 30.685917,
+            "candidate_over_base_ratio": 1.1541735734158272,
+            "round": 2
+          },
+          {
+            "base_ns": 28.006,
+            "candidate_ns": 30.700458,
+            "candidate_over_base_ratio": 1.0962100264229093,
+            "round": 3
+          },
+          {
+            "base_ns": 26.934042,
+            "candidate_ns": 29.202792,
+            "candidate_over_base_ratio": 1.084233550983547,
+            "round": 4
+          },
+          {
+            "base_ns": 30.419375,
+            "candidate_ns": 31.049,
+            "candidate_over_base_ratio": 1.0206981570134166,
+            "round": 5
+          },
+          {
+            "base_ns": 29.684792,
+            "candidate_ns": 30.741417,
+            "candidate_over_base_ratio": 1.0355948257949725,
+            "round": 6
+          }
+        ],
+        "probe_count": 1,
+        "speedup": 0.8773172699899136,
+        "strict": false,
+        "time_gate": false
+      },
+      {
+        "base_max": 30.22975,
+        "base_median": 27.924292,
+        "base_min": 26.846375,
+        "candidate_max": 32.240583,
+        "candidate_median": 30.958916,
+        "candidate_min": 28.365083,
+        "candidate_over_base_ratio": 1.1086732655567417,
+        "capacity": 1,
+        "case": "single",
+        "mode": "hit-last",
+        "paired_ratio_max": 1.1704233811827482,
+        "paired_ratio_median": 1.107470266548022,
+        "paired_ratios": [
+          1.107470266548022,
+          1.1231889502895605,
+          1.0519157177850964,
+          1.1704233811827482,
+          1.1168889438629277,
+          1.066518346992615,
+          1.0732994416833668
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 27.954625,
+            "candidate_ns": 30.958916,
+            "candidate_over_base_ratio": 1.107470266548022,
+            "round": 0
+          },
+          {
+            "base_ns": 26.883166,
+            "candidate_ns": 30.194875,
+            "candidate_over_base_ratio": 1.1231889502895605,
+            "round": 1
+          },
+          {
+            "base_ns": 26.965167,
+            "candidate_ns": 28.365083,
+            "candidate_over_base_ratio": 1.0519157177850964,
+            "round": 2
+          },
+          {
+            "base_ns": 26.846375,
+            "candidate_ns": 31.421625,
+            "candidate_over_base_ratio": 1.1704233811827482,
+            "round": 3
+          },
+          {
+            "base_ns": 27.924292,
+            "candidate_ns": 31.188333,
+            "candidate_over_base_ratio": 1.1168889438629277,
+            "round": 4
+          },
+          {
+            "base_ns": 30.22975,
+            "candidate_ns": 32.240583,
+            "candidate_over_base_ratio": 1.066518346992615,
+            "round": 5
+          },
+          {
+            "base_ns": 28.785458,
+            "candidate_ns": 30.895416,
+            "candidate_over_base_ratio": 1.0732994416833668,
+            "round": 6
+          }
+        ],
+        "probe_count": 1,
+        "speedup": 0.9019789969390402,
+        "strict": false,
+        "time_gate": false
+      },
+      {
+        "base_max": 31.108875,
+        "base_median": 27.18075,
+        "base_min": 26.810083,
+        "candidate_max": 31.989167,
+        "candidate_median": 31.297125,
+        "candidate_min": 28.9875,
+        "candidate_over_base_ratio": 1.1514444965646644,
+        "capacity": 32,
+        "case": "single",
+        "mode": "hit-first",
+        "paired_ratio_max": 1.1729837240712757,
+        "paired_ratio_median": 1.1232906826502047,
+        "paired_ratios": [
+          1.1521985515742053,
+          1.1541746640545238,
+          1.1181699712515576,
+          1.049755115082313,
+          1.1729837240712757,
+          1.028297133856496,
+          1.1232906826502047
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 27.081125,
+            "candidate_ns": 31.202833,
+            "candidate_over_base_ratio": 1.1521985515742053,
+            "round": 0
+          },
+          {
+            "base_ns": 27.18075,
+            "candidate_ns": 31.371333,
+            "candidate_over_base_ratio": 1.1541746640545238,
+            "round": 1
+          },
+          {
+            "base_ns": 26.828584,
+            "candidate_ns": 29.998917,
+            "candidate_over_base_ratio": 1.1181699712515576,
+            "round": 2
+          },
+          {
+            "base_ns": 27.613583,
+            "candidate_ns": 28.9875,
+            "candidate_over_base_ratio": 1.049755115082313,
+            "round": 3
+          },
+          {
+            "base_ns": 26.810083,
+            "candidate_ns": 31.447791,
+            "candidate_over_base_ratio": 1.1729837240712757,
+            "round": 4
+          },
+          {
+            "base_ns": 31.108875,
+            "candidate_ns": 31.989167,
+            "candidate_over_base_ratio": 1.028297133856496,
+            "round": 5
+          },
+          {
+            "base_ns": 27.862,
+            "candidate_ns": 31.297125,
+            "candidate_over_base_ratio": 1.1232906826502047,
+            "round": 6
+          }
+        ],
+        "probe_count": 1,
+        "speedup": 0.868474340694233,
+        "strict": false,
+        "time_gate": false
+      },
+      {
+        "base_max": 28.225167,
+        "base_median": 27.471375,
+        "base_min": 26.938333,
+        "candidate_max": 33.116625,
+        "candidate_median": 30.806042,
+        "candidate_min": 30.352958,
+        "candidate_over_base_ratio": 1.121386970983433,
+        "capacity": 1,
+        "case": "grapheme",
+        "mode": "hit-first",
+        "paired_ratio_max": 1.2184882041513112,
+        "paired_ratio_median": 1.1346538678749196,
+        "paired_ratios": [
+          1.203805000356598,
+          1.2184882041513112,
+          1.1048940215042022,
+          1.1346538678749196,
+          1.0976431399932425,
+          1.1906974314164527,
+          1.0909767159216455
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 27.509958,
+            "candidate_ns": 33.116625,
+            "candidate_over_base_ratio": 1.203805000356598,
+            "round": 0
+          },
+          {
+            "base_ns": 26.938333,
+            "candidate_ns": 32.824041,
+            "candidate_over_base_ratio": 1.2184882041513112,
+            "round": 1
+          },
+          {
+            "base_ns": 27.471375,
+            "candidate_ns": 30.352958,
+            "candidate_over_base_ratio": 1.1048940215042022,
+            "round": 2
+          },
+          {
+            "base_ns": 27.150167,
+            "candidate_ns": 30.806042,
+            "candidate_over_base_ratio": 1.1346538678749196,
+            "round": 3
+          },
+          {
+            "base_ns": 27.746875,
+            "candidate_ns": 30.456167,
+            "candidate_over_base_ratio": 1.0976431399932425,
+            "round": 4
+          },
+          {
+            "base_ns": 27.4665,
+            "candidate_ns": 32.704291,
+            "candidate_over_base_ratio": 1.1906974314164527,
+            "round": 5
+          },
+          {
+            "base_ns": 28.225167,
+            "candidate_ns": 30.793,
+            "candidate_over_base_ratio": 1.0909767159216455,
+            "round": 6
+          }
+        ],
+        "probe_count": 2,
+        "speedup": 0.8917528256307641,
+        "strict": false,
+        "time_gate": false
+      },
+      {
+        "base_max": 30.052834,
+        "base_median": 28.380875,
+        "base_min": 27.562916,
+        "candidate_max": 31.746,
+        "candidate_median": 30.991042,
+        "candidate_min": 28.290791,
+        "candidate_over_base_ratio": 1.0919692222315203,
+        "capacity": 1,
+        "case": "grapheme",
+        "mode": "hit-last",
+        "paired_ratio_max": 1.12500831902296,
+        "paired_ratio_median": 1.065608987089755,
+        "paired_ratios": [
+          1.12500831902296,
+          1.1168935418657813,
+          1.0053035117976121,
+          1.065608987089755,
+          1.0788206760221817,
+          1.0083386355936201,
+          1.0312186198479651
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 28.218458,
+            "candidate_ns": 31.746,
+            "candidate_over_base_ratio": 1.12500831902296,
+            "round": 0
+          },
+          {
+            "base_ns": 28.380875,
+            "candidate_ns": 31.698416,
+            "candidate_over_base_ratio": 1.1168935418657813,
+            "round": 1
+          },
+          {
+            "base_ns": 28.141542,
+            "candidate_ns": 28.290791,
+            "candidate_over_base_ratio": 1.0053035117976121,
+            "round": 2
+          },
+          {
+            "base_ns": 27.562916,
+            "candidate_ns": 29.371291,
+            "candidate_over_base_ratio": 1.065608987089755,
+            "round": 3
+          },
+          {
+            "base_ns": 28.970292,
+            "candidate_ns": 31.25375,
+            "candidate_over_base_ratio": 1.0788206760221817,
+            "round": 4
+          },
+          {
+            "base_ns": 29.146375,
+            "candidate_ns": 29.389416,
+            "candidate_over_base_ratio": 1.0083386355936201,
+            "round": 5
+          },
+          {
+            "base_ns": 30.052834,
+            "candidate_ns": 30.991042,
+            "candidate_over_base_ratio": 1.0312186198479651,
+            "round": 6
+          }
+        ],
+        "probe_count": 2,
+        "speedup": 0.9157767267070273,
+        "strict": false,
+        "time_gate": false
+      },
+      {
+        "base_max": 28.598625,
+        "base_median": 27.450459,
+        "base_min": 26.702458,
+        "candidate_max": 33.661292,
+        "candidate_median": 30.555,
+        "candidate_min": 30.086458,
+        "candidate_over_base_ratio": 1.1130961416710738,
+        "capacity": 32,
+        "case": "grapheme",
+        "mode": "hit-first",
+        "paired_ratio_max": 1.1770248394809193,
+        "paired_ratio_median": 1.1224894306987867,
+        "paired_ratios": [
+          1.1109940087679826,
+          1.091019483169199,
+          1.12140503734382,
+          1.1224894306987867,
+          1.1379133711211156,
+          1.1400862425849418,
+          1.1770248394809193
+        ],
+        "paired_rounds": 7,
+        "pairs": [
+          {
+            "base_ns": 27.087417,
+            "candidate_ns": 30.093958,
+            "candidate_over_base_ratio": 1.1109940087679826,
+            "round": 0
+          },
+          {
+            "base_ns": 28.005916,
+            "candidate_ns": 30.555,
+            "candidate_over_base_ratio": 1.091019483169199,
+            "round": 1
+          },
+          {
+            "base_ns": 27.450459,
+            "candidate_ns": 30.783083,
+            "candidate_over_base_ratio": 1.12140503734382,
+            "round": 2
+          },
+          {
+            "base_ns": 26.803333,
+            "candidate_ns": 30.086458,
+            "candidate_over_base_ratio": 1.1224894306987867,
+            "round": 3
+          },
+          {
+            "base_ns": 26.702458,
+            "candidate_ns": 30.385084,
+            "candidate_over_base_ratio": 1.1379133711211156,
+            "round": 4
+          },
+          {
+            "base_ns": 27.537208,
+            "candidate_ns": 31.394792,
+            "candidate_over_base_ratio": 1.1400862425849418,
+            "round": 5
+          },
+          {
+            "base_ns": 28.598625,
+            "candidate_ns": 33.661292,
+            "candidate_over_base_ratio": 1.1770248394809193,
+            "round": 6
+          }
+        ],
+        "probe_count": 2,
+        "speedup": 0.8983949926362297,
+        "strict": false,
+        "time_gate": false
+      }
+    ],
+    "final_evidence_ready": true,
+    "iterations": 1000000,
+    "measured_runner_sha256": "c2837846fbba921322a8bc0248141781b3e2a431f2f1f7a9c660535c14da6a4e",
+    "measurement_validation_passed": true,
+    "passed": false,
+    "process_rss_gate": true,
+    "regression_percent_max": 15.144449656466442,
+    "regression_percent_min": 9.196922223152026,
+    "rounds": 7,
+    "warmup": 1000
+  },
+  "production_optimization_adopted": false,
+  "restored_production": {
+    "baseline_sha256": "db14ab8462247d70499667f51bb801283f61d19a964bd7b3f161dcd1207c15d4",
+    "behavior": "original family/PostScript/language strings compared before required codepoint",
+    "bytes": 12136,
+    "full_bytes_equal_baseline_snapshot": true,
+    "sha256": "db14ab8462247d70499667f51bb801283f61d19a964bd7b3f161dcd1207c15d4",
+    "snapshot_scope": "verified at archive creation; verifier reads archived bytes only"
+  },
+  "restored_validation": {
+    "bench_discovery_query_build_step": "passed",
+    "controlled_smoke_iterations": 1000,
+    "controlled_smoke_rows": 14,
+    "controlled_smoke_warmup": 64,
+    "query": {
+      "family": "",
+      "language": "hi",
+      "max_candidates": 1,
+      "opsz": 16,
+      "postscript_name": null,
+      "required_codepoint": null,
+      "required_variation_selector": null,
+      "stretch": 100,
+      "style": "normal",
+      "weight": 400
+    },
+    "query_cache_tests_ReleaseFast": 9,
+    "scope": "restored original production; explicit test-query-cache and benchmark build, not full default test execution"
+  },
+  "scalar_first": {
+    "candidate_query_cache_sha256": "5bfc202828d23bac8a07a95b036c1f4384f86f04720c2a6b6f344605a6459f20",
+    "failed_cases": 3,
+    "final_evidence_ready": false,
+    "measurement_validation_passed": true,
+    "raw_evidence_complete": false,
+    "rounds": 3
+  },
+  "schema_version": 1,
+  "source_manifest_candidate_state": "rejected_primary_tested_source_not_restored_production"
+}
