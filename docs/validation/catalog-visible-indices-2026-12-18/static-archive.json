@@ -1,0 +1,159 @@
+{
+  "gzip_contract": "filename empty; mtime0; compresslevel9; decompressed bytes checked",
+  "records": [
+    {
+      "source": "/tmp/fontz-catalog-20261218/tests-Debug.log",
+      "archive": "tests-Debug.log.gz",
+      "role": "final coverage Debug 42/42",
+      "uncompressed_bytes": 401,
+      "uncompressed_sha256": "83747c044b72f17fd6f1197484cff06e5b4b79de80ccfbd8e89961de6294b7f8"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/tests-ReleaseFast.log",
+      "archive": "tests-ReleaseFast.log.gz",
+      "role": "final coverage ReleaseFast42 and concurrency14",
+      "uncompressed_bytes": 541,
+      "uncompressed_sha256": "3fe998f7cee493e63c1a87cc30e6172a4c799012ebeef7a0776a72e3b9cd0b53"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline.sample",
+      "archive": "profiles/baseline-setup.sample.gz",
+      "role": "initial setup capture; invalid for query attribution",
+      "uncompressed_bytes": 11532,
+      "uncompressed_sha256": "a3acd83b81c6b6d8bb8845fbf1a0872e1895daa8107d8ad760c94c2bb8891a75"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline-profile-run.json",
+      "archive": "profiles/baseline-setup-run.json.gz",
+      "role": "initial harness timed report; not final A/B",
+      "uncompressed_bytes": 3963,
+      "uncompressed_sha256": "2bbdb3fda7c5d871ead5e965e8f8fb8904b899296a9dc27d5ba4074e38c649f0"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline-sample.log",
+      "archive": "profiles/baseline-setup-sample.log.gz",
+      "role": "initial sampler invocation",
+      "uncompressed_bytes": 219,
+      "uncompressed_sha256": "d677b58472436eeca2c12912c9efb2c3fb3ba90d4fce6f943ac2fc8d872bd524"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline-warm.sample",
+      "archive": "profiles/baseline-warm.sample.gz",
+      "role": "marker-qualified warm query capture",
+      "uncompressed_bytes": 9551,
+      "uncompressed_sha256": "d786b2c5f7980f44e8ca740eefaafbb3ac835e02048c23e602528ae9dd183d03"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline-warm-profile.json",
+      "archive": "profiles/baseline-warm-profile.json.gz",
+      "role": "marker-qualified baseline report",
+      "uncompressed_bytes": 3960,
+      "uncompressed_sha256": "18eb776a1e3672afd21d2af0cbdeea3ae93793eb06fceb2b36a478bea222e821"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/baseline-warm-sample.log",
+      "archive": "profiles/baseline-warm-sample.log.gz",
+      "role": "marker-qualified sampler invocation",
+      "uncompressed_bytes": 224,
+      "uncompressed_sha256": "e7390b496dd596e9ac8fb371eed4c349c7449e65b99cc5b2a44f24b8effa8121"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/base-build.log",
+      "archive": "build/base-initial-build.log.gz",
+      "role": "initial harness baseline build",
+      "uncompressed_bytes": 215,
+      "uncompressed_sha256": "60a6be08c2227506f25127a7f4c892c70343d74946839a3e3dbe5123003ece5e"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/candidate-build.log",
+      "archive": "build/candidate-initial-build.log.gz",
+      "role": "initial harness candidate build",
+      "uncompressed_bytes": 215,
+      "uncompressed_sha256": "76d7924bdc8a0941d454535752ebf1793ceca183268801f15deaeab8250da589"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/base-build-final.log",
+      "archive": "build/base-final-build.log.gz",
+      "role": "marker harness frozen baseline build",
+      "uncompressed_bytes": 215,
+      "uncompressed_sha256": "75def5c1dd96c9652480bb9fb8cf469e9a85f510dda2d055e56182789421fd21"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/candidate-build-final.log",
+      "archive": "build/candidate-final-build.log.gz",
+      "role": "marker harness frozen candidate build",
+      "uncompressed_bytes": 215,
+      "uncompressed_sha256": "b7dc587d98a7af3f82c1b502aa664f128aaf1e4e111d15dda9912389c8af1ebb"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/base-smoke-n64.json",
+      "archive": "initial-smoke/base-n64.json.gz",
+      "role": "initial harness protocol smoke; not adoption evidence",
+      "uncompressed_bytes": 11435,
+      "uncompressed_sha256": "6b006f45fc67967bcd5e1fca862d961f0b01f726f722fa50fd51e614aaa5d621"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/base-smoke-named_ttc.json",
+      "archive": "initial-smoke/base-named_ttc.json.gz",
+      "role": "initial harness protocol smoke; not adoption evidence",
+      "uncompressed_bytes": 6366,
+      "uncompressed_sha256": "e64439399a5f28ef506900bcf824d7e6e3414b37a930e843f76d3f836df8c826"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/candidate-smoke-n64.json",
+      "archive": "initial-smoke/candidate-n64.json.gz",
+      "role": "initial harness protocol smoke; not adoption evidence",
+      "uncompressed_bytes": 11424,
+      "uncompressed_sha256": "3a44d19f8812df245ce189b68c40e7fed5d214a1bf89ee478d4ea969c58a3754"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/candidate-smoke-named_ttc.json",
+      "archive": "initial-smoke/candidate-named_ttc.json.gz",
+      "role": "initial harness protocol smoke; not adoption evidence",
+      "uncompressed_bytes": 6352,
+      "uncompressed_sha256": "31d04d17a3053867151c4af6b6ae127494ff3864e136822f14be529f8f9a50ce"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/compare.py",
+      "archive": "compare.py",
+      "role": "exact current A/B runner; not executed by archive task",
+      "uncompressed_bytes": 4754,
+      "uncompressed_sha256": "792c6fdcd7aeae93037f8803d8e24eb7344581b8d49dde1d2990096b1fc8266e"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/profile-phase.txt",
+      "archive": "profiles/profile-phase.txt",
+      "role": "explicit warm query sampling marker",
+      "uncompressed_bytes": 61,
+      "uncompressed_sha256": "1b0a7af7022a0ffcc702c8736dbaac3d567f61335bea54f852c7883dc822a353"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/provenance.json",
+      "archive": "initial-provenance.json",
+      "role": "baseline revision and scope",
+      "uncompressed_bytes": 170,
+      "uncompressed_sha256": "ca9a576b1ea038a4cabfabdea9f298f21c90c7f6e1f4125090830d29924e2615"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/qualified.json",
+      "archive": "qualified.json.gz",
+      "role": "final22 rows7 pairs308 raw samples and22 calibration reports",
+      "uncompressed_bytes": 1530884,
+      "uncompressed_sha256": "59a70a35c934546f6b5b7fa80c5f8eb5e460bfaf25a0f67cc93b48cf90af2e7b"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/qualified.log",
+      "archive": "qualified.log.gz",
+      "role": "final per-case runner output",
+      "uncompressed_bytes": 8893,
+      "uncompressed_sha256": "df432fb93bf593fe236f2f40a9c6d9aa7f73c0fd05bd1408f9b131ccd87dd2ce"
+    },
+    {
+      "source": "/tmp/fontz-catalog-20261218/concurrency-Debug.log",
+      "archive": "concurrency-Debug.log.gz",
+      "role": "fresh Debug concurrency14/14 after A/B",
+      "uncompressed_bytes": 397,
+      "uncompressed_sha256": "51baf9fdc979647b03bb90b8097bb7074dd474da7274d8d7150db418a3a68562"
+    }
+  ]
+}

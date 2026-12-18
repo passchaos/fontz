@@ -1,0 +1,1 @@
+catalog_query_phase case=n4096 mode=preferred_accept opsz=20

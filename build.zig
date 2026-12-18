@@ -64,6 +64,16 @@ pub fn build(b: *std.Build) void {
     });
     const coverage_probes_bench_step = b.step("bench-coverage-probes", "Build full cache multi-probe matching benchmark");
     coverage_probes_bench_step.dependOn(&b.addInstallArtifact(coverage_probes_bench, .{}).step);
+    const catalog_matching_bench = b.addExecutable(.{
+        .name = "fontz-catalog-matching-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/catalog_matching_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const catalog_matching_bench_step = b.step("bench-catalog-matching", "Build full retained-lease catalog matching and scratch benchmark");
+    catalog_matching_bench_step.dependOn(&b.addInstallArtifact(catalog_matching_bench, .{}).step);
 
     const prepared_tests = b.addTest(.{
         .root_module = b.createModule(.{

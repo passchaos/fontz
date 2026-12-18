@@ -98,6 +98,8 @@ pub const Options = struct {
 const Index = struct {
     arena: std.heap.ArenaAllocator,
     faces: []const Face,
+    /// Primary-family visibility in original catalog order, owned by the arena.
+    visible_catalog_indices: []const u32,
     /// Normalized family name -> face indexes.
     family_index: std.StringHashMapUnmanaged(std.ArrayList(u32)),
     /// Lower-cased PostScript name -> face index.
@@ -180,20 +182,8 @@ pub const ReadLease = struct {
     pub fn findCatalogFaceFiltered(self: ReadLease, allocator: std.mem.Allocator, query: types.Query, filter: anytype) !?*const Face {
         if (!query.validCoverage() or query.postscript_name != null) return null;
         const snapshot = self.snapshot orelse return null;
-        const faces = snapshot.payload.faces;
-        var buffer: [512]u32 = undefined;
-        const indices = if (faces.len <= buffer.len)
-            buffer[0..faces.len]
-        else
-            try allocator.alloc(u32, faces.len);
-        defer if (faces.len > buffer.len) allocator.free(indices);
-        var count: usize = 0;
-        for (faces, 0..) |face, face_index| {
-            if (isHiddenFamilyName(face.family)) continue;
-            indices[count] = @intCast(face_index);
-            count += 1;
-        }
-        return matching.selectFiltered(Face, allocator, faces, indices[0..count], query, filter);
+        const index = &snapshot.payload;
+        return matching.selectFiltered(Face, allocator, index.faces, index.visible_catalog_indices, query, filter);
     }
 
     pub fn findByPostScript(self: ReadLease, name: []const u8) ?*const Face {
@@ -636,6 +626,7 @@ fn finishIndex(arena: *std.heap.ArenaAllocator, owned_faces: []const Face) !Inde
     var family_index: std.StringHashMapUnmanaged(std.ArrayList(u32)) = .empty;
     var postscript_index: std.StringHashMapUnmanaged(u32) = .empty;
     var family_name_set: std.StringHashMapUnmanaged(void) = .empty;
+    var visible_count: usize = 0;
     for (owned_faces, 0..) |face, face_index| {
         for (face.families) |localized| {
             // Dot-prefixed families are CoreText-style hidden aliases. They
@@ -658,6 +649,7 @@ fn finishIndex(arena: *std.heap.ArenaAllocator, owned_faces: []const Face) !Inde
             }
         }
         if (!isHiddenFamilyName(face.family)) {
+            visible_count += 1;
             try family_name_set.put(allocator, face.family, {});
         }
         if (face.postscript_name.len != 0) {
@@ -672,14 +664,43 @@ fn finishIndex(arena: *std.heap.ArenaAllocator, owned_faces: []const Face) !Inde
     while (name_iterator.next()) |key| try names.append(allocator, key.*);
     std.mem.sort([]const u8, names.items, {}, lessThanString);
     const family_names = try names.toOwnedSlice(allocator);
+    const visible_catalog_indices = try prepareVisibleCatalogIndices(allocator, owned_faces, visible_count);
 
     return .{
         .arena = arena.*,
         .faces = owned_faces,
+        .visible_catalog_indices = visible_catalog_indices,
         .family_index = family_index,
         .postscript_index = postscript_index,
         .family_names = family_names,
     };
+}
+
+fn prepareVisibleCatalogIndices(allocator: std.mem.Allocator, faces: []const Face, visible_count: usize) std.mem.Allocator.Error![]const u32 {
+    const indices = try allocator.alloc(u32, visible_count);
+    var count: usize = 0;
+    for (faces, 0..) |face, face_index| {
+        if (isHiddenFamilyName(face.family)) continue;
+        indices[count] = @intCast(face_index);
+        count += 1;
+    }
+    std.debug.assert(count == visible_count);
+    return indices;
+}
+
+test "coverage matching catalog index preparation failure and empty visibility" {
+    const faces = [_]Face{
+        .{ .path = "a.ttf", .family = "Visible", .subfamily = "Regular" },
+        .{ .path = "b.ttf", .family = ".Hidden", .subfamily = "Regular" },
+        .{ .path = "c.ttf", .family = "Visible", .subfamily = "Regular" },
+    };
+    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{ .fail_index = 0 });
+    try std.testing.expectError(error.OutOfMemory, prepareVisibleCatalogIndices(failing.allocator(), &faces, 2));
+    const indices = try prepareVisibleCatalogIndices(std.testing.allocator, &faces, 2);
+    defer std.testing.allocator.free(indices);
+    try std.testing.expectEqualSlices(u32, &.{ 0, 2 }, indices);
+    const empty = try prepareVisibleCatalogIndices(failing.allocator(), faces[1..2], 0);
+    try std.testing.expectEqual(@as(usize, 0), empty.len);
 }
 
 const stat_chunk_files: usize = 32;
@@ -1576,7 +1597,6 @@ test "index selects faces by opsz axis range" {
     try std.testing.expectEqualStrings("OpticalSans-Display", display.postscript_name);
     try std.testing.expectEqual(@as(?f32, 64), display.opsz_default);
 }
-
 
 test "macOS bulk stamp scan matches portable walker" {
     if (comptime builtin.os.tag != .macos) return error.SkipZigTest;

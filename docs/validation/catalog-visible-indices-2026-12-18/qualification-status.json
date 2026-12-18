@@ -1,0 +1,11 @@
+{
+  "status": "qualified",
+  "rows": 22,
+  "rounds_per_row": 7,
+  "samples": 308,
+  "final_matrix_present": true,
+  "adoption_decision": "adopt;22 strict,time,RSS gates passed",
+  "identity_and_trace_and_allocations": "offline recomputation passed",
+  "fresh_Debug_concurrency": "14/14 passed",
+  "missing_evidence": []
+}

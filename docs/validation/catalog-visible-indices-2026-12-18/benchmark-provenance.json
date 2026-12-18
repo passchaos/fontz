@@ -1,0 +1,63 @@
+{
+  "baseline_revision": "9354d0312ed086f5e7605519c97bae7c02326c3c",
+  "scope": "two frozen ReleaseFast executables; full retained ReadLease catalog API; unpinned M5 Pro",
+  "binaries": {
+    "base": {
+      "original_path": "/tmp/fontz-catalog-20261218/base",
+      "bytes": 744520,
+      "sha256": "58b07bf9d00bb69db5ca0cebdb36a6f6436b2d2620c797fabc9f549bfebe11cd"
+    },
+    "candidate": {
+      "original_path": "/tmp/fontz-catalog-20261218/candidate",
+      "bytes": 744648,
+      "sha256": "d0edc276985b8f60dc2ddfc24699fd10759383a29d966c3e424192d3f1ae5d88"
+    }
+  },
+  "sources": {
+    "benchmark_baseline": {
+      "path": "/tmp/fontz-catalog-20261218/base-src/src/catalog_matching_bench.zig",
+      "bytes": 27017,
+      "sha256": "edc6307b7671a370abbdad1d8ecc28ddda53ab3395cfb924eb30d577464dab55"
+    },
+    "fixture_baseline": {
+      "path": "/tmp/fontz-catalog-20261218/base-src/src/catalog_matching_fixture.zig",
+      "bytes": 13576,
+      "sha256": "52a5f4f75e476ef3d11511dfb1cf5addabffa06cf22b22983bed40e983362c6d"
+    },
+    "index_baseline": {
+      "path": "/tmp/fontz-catalog-20261218/base-src/src/metadata/index.zig",
+      "bytes": 68331,
+      "sha256": "a7a63b5c28b502269f86ffba6c28d628fc9dcae8b2f7300ff66c5277ac098f6d"
+    },
+    "matching_baseline": {
+      "path": "/tmp/fontz-catalog-20261218/base-src/src/metadata/matching.zig",
+      "bytes": 6104,
+      "sha256": "2f566d3ec6831be59f9780aa13764013bcbb48c13db92b32e9ffa285656f566c"
+    },
+    "benchmark_candidate": {
+      "path": "/Users/bytedance/project-z/fontz/src/catalog_matching_bench.zig",
+      "bytes": 27017,
+      "sha256": "edc6307b7671a370abbdad1d8ecc28ddda53ab3395cfb924eb30d577464dab55"
+    },
+    "fixture_candidate": {
+      "path": "/Users/bytedance/project-z/fontz/src/catalog_matching_fixture.zig",
+      "bytes": 13576,
+      "sha256": "52a5f4f75e476ef3d11511dfb1cf5addabffa06cf22b22983bed40e983362c6d"
+    },
+    "index_candidate": {
+      "path": "/Users/bytedance/project-z/fontz/src/metadata/index.zig",
+      "bytes": 69597,
+      "sha256": "17c238a682eed46f4e3a7764b59f5fd3d062b63173a1a41a1f37e1fff4009cb7"
+    },
+    "matching_candidate": {
+      "path": "/Users/bytedance/project-z/fontz/src/metadata/matching.zig",
+      "bytes": 6104,
+      "sha256": "2f566d3ec6831be59f9780aa13764013bcbb48c13db92b32e9ffa285656f566c"
+    }
+  },
+  "initial_smoke_excluded_from_adoption": true,
+  "qualified_matrix_pending": false,
+  "qualified_binary_and_source_sha_match": true,
+  "qualified_samples": 308,
+  "runner_sha256": "792c6fdcd7aeae93037f8803d8e24eb7344581b8d49dde1d2990096b1fc8266e"
+}
