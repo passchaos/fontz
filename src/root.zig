@@ -328,7 +328,7 @@ fn buildFallbackResolution(
             null,
             candidate.face_index,
             candidate.face_index,
-            0,
+            candidate.named_instance,
             .fallback_paths,
         );
         resolved.setMetadata(

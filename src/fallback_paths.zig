@@ -7,6 +7,8 @@ pub const Role = types.Role;
 pub const CandidatePath = struct {
     path: []const u8,
     face_index: u32 = 0,
+    /// Zero selects the face's default instance; N selects fvar instance N-1.
+    named_instance: u16 = 0,
 };
 
 pub fn forRole(role: Role) []const []const u8 {
@@ -422,7 +424,6 @@ pub fn cjk() []const []const u8 {
         .macos => &.{
             "/System/Library/Fonts/STHeiti Medium.ttc",
             "/System/Library/Fonts/Hiragino Sans GB.ttc",
-            "/System/Library/Fonts/PingFang.ttc",
             "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
             "/System/Library/Fonts/CJKSymbolsFallback.ttc",
         },
@@ -598,6 +599,7 @@ const cjk_ja_bold = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", .face_index = 0 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKjp-Bold.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", .face_index = 0 },
+    .{ .path = "/System/Library/Fonts/Hiragino Sans GB.ttc", .face_index = 2 },
     .{ .path = "C:\\Windows\\Fonts\\msgothic.ttc" },
 };
 
@@ -614,6 +616,7 @@ const cjk_ko_bold = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", .face_index = 1 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKkr-Bold.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", .face_index = 1 },
+    .{ .path = "/System/Library/Fonts/AppleSDGothicNeo.ttc", .face_index = 6 },
     .{ .path = "C:\\Windows\\Fonts\\malgunbd.ttf" },
 };
 
@@ -621,7 +624,7 @@ const cjk_sc_regular = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", .face_index = 2 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", .face_index = 2 },
-    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 20 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 20, .named_instance = 1 },
     .{ .path = "/System/Library/Fonts/Hiragino Sans GB.ttc" },
     .{ .path = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf" },
     .{ .path = "C:\\Windows\\Fonts\\msyh.ttc" },
@@ -631,6 +634,8 @@ const cjk_sc_bold = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", .face_index = 2 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Bold.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", .face_index = 2 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 20, .named_instance = 6 },
+    .{ .path = "/System/Library/Fonts/Hiragino Sans GB.ttc", .face_index = 2 },
     .{ .path = "C:\\Windows\\Fonts\\msyhbd.ttc" },
 };
 
@@ -638,7 +643,7 @@ const cjk_tc_regular = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", .face_index = 3 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKtc-Regular.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", .face_index = 3 },
-    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 21 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 21, .named_instance = 1 },
     .{ .path = "/System/Library/Fonts/Hiragino Sans GB.ttc" },
     .{ .path = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf" },
     .{ .path = "/usr/share/fonts/truetype/arphic/uming.ttc" },
@@ -649,6 +654,8 @@ const cjk_tc_bold = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", .face_index = 3 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKtc-Bold.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", .face_index = 3 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 21, .named_instance = 6 },
+    .{ .path = "/System/Library/Fonts/Hiragino Sans GB.ttc", .face_index = 2 },
     .{ .path = "C:\\Windows\\Fonts\\msjhbd.ttc" },
 };
 
@@ -656,6 +663,7 @@ const cjk_hk_regular = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", .face_index = 4 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKhk-Regular.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", .face_index = 4 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 22, .named_instance = 1 },
     .{ .path = "C:\\Windows\\Fonts\\msjh.ttc" },
 };
 
@@ -663,6 +671,7 @@ const cjk_hk_bold = [_]CandidatePath{
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", .face_index = 4 },
     .{ .path = "/usr/share/fonts/opentype/noto/NotoSansCJKhk-Bold.otf" },
     .{ .path = "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", .face_index = 4 },
+    .{ .path = "/System/Library/PrivateFrameworks/FontServices.framework/Versions/Current/Resources/Reserved/PingFangUI.ttc", .face_index = 22, .named_instance = 6 },
     .{ .path = "C:\\Windows\\Fonts\\msjhbd.ttc" },
 };
 
@@ -919,6 +928,34 @@ test "role candidates keep CJK language face indexes" {
     try std.testing.expectEqual(@as(u32, 3), tc[0].face_index);
     const hk = forRoleCandidates(.cjk, "zh-HK", 400, .normal);
     try std.testing.expectEqual(@as(u32, 4), hk[0].face_index);
+}
+
+test "macOS PingFang fallback candidates carry region and named-instance identity" {
+    const cases = [_]struct {
+        language: []const u8,
+        weight: u16,
+        face_index: u32,
+        named_instance: u16,
+    }{
+        .{ .language = "zh-Hans", .weight = 400, .face_index = 20, .named_instance = 1 },
+        .{ .language = "zh-Hans", .weight = 700, .face_index = 20, .named_instance = 6 },
+        .{ .language = "zh-Hant", .weight = 400, .face_index = 21, .named_instance = 1 },
+        .{ .language = "zh-Hant", .weight = 700, .face_index = 21, .named_instance = 6 },
+        .{ .language = "zh-HK", .weight = 400, .face_index = 22, .named_instance = 1 },
+        .{ .language = "zh-HK", .weight = 700, .face_index = 22, .named_instance = 6 },
+    };
+    for (cases) |case| {
+        const candidates = forRoleCandidates(.cjk, case.language, case.weight, .normal);
+        var found = false;
+        for (candidates) |candidate| {
+            if (std.mem.indexOf(u8, candidate.path, "PingFangUI.ttc") == null) continue;
+            try std.testing.expectEqual(case.face_index, candidate.face_index);
+            try std.testing.expectEqual(case.named_instance, candidate.named_instance);
+            found = true;
+            break;
+        }
+        try std.testing.expect(found);
+    }
 }
 
 test "query fallback handles generics and leaves unknown concrete families alone" {

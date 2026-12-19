@@ -314,7 +314,7 @@ pub const Discovery = struct {
             if (coverage) |*filter| {
                 if (!try filter.accept(fallback)) continue;
             }
-            if (containsCandidate(candidates.items, fallback.path, fallback.face_index)) continue;
+            if (containsCandidate(candidates.items, fallback.path, fallback.face_index, fallback.named_instance)) continue;
             var candidate = try types.Candidate.init(
                 allocator,
                 fallback.path,
@@ -322,7 +322,7 @@ pub const Discovery = struct {
                 null,
                 fallback.face_index,
                 fallback.face_index,
-                0,
+                fallback.named_instance,
                 .fallback_paths,
             );
             candidate.setMetadata(
@@ -521,9 +521,13 @@ fn containsCandidate(
     candidates: []const types.Candidate,
     path: []const u8,
     face_index: u32,
+    named_instance: u16,
 ) bool {
     for (candidates) |candidate| {
-        if (candidate.face_index == face_index and std.mem.eql(u8, candidate.path, path)) {
+        if (candidate.face_index == face_index and
+            candidate.named_instance == named_instance and
+            std.mem.eql(u8, candidate.path, path))
+        {
             return true;
         }
     }
