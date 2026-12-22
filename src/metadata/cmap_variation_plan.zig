@@ -61,12 +61,12 @@ pub const Plan = struct {
             while (low < high) {
                 const middle = low + (high - low) / 2;
                 if (counted) work.?.variation_lookup_visits += 1;
-                if (variation.u24At(table, offset + middle * 5).? < base) low = middle + 1 else high = middle;
+                if (recordPrefix(table, offset + middle * 5) >> 8 < base) low = middle + 1 else high = middle;
             }
             if (low < count) {
                 if (counted) work.?.variation_lookup_visits += 1;
                 const mapping = offset + low * 5;
-                if (variation.u24At(table, mapping).? == base) return .{ .nondefault = variation.u16At(table, mapping + 3).? };
+                if (recordPrefix(table, mapping) >> 8 == base) return .{ .nondefault = variation.u16At(table, mapping + 3).? };
             }
         }
         if (defaults != 0) {
@@ -78,14 +78,21 @@ pub const Plan = struct {
                 const middle = low + (high - low) / 2;
                 const range = offset + middle * 4;
                 if (counted) work.?.variation_lookup_visits += 1;
-                const end = variation.u24At(table, range).? + table[range + 3];
+                const record = recordPrefix(table, range);
+                const end = (record >> 8) + (record & 0xff);
                 if (end < base) low = middle + 1 else high = middle;
             }
             if (low < count) {
                 if (counted) work.?.variation_lookup_visits += 1;
-                if (variation.u24At(table, offset + low * 4).? <= base) return .default;
+                if (recordPrefix(table, offset + low * 4) >> 8 <= base) return .default;
             }
         }
         return .unsupported;
     }
 };
+
+inline fn recordPrefix(table: []const u8, offset: usize) u32 {
+    // This path is entered only after full row validation. Default records
+    // have four bytes and nondefault records have five.
+    return std.mem.readInt(u32, table[offset..][0..4], .big);
+}
