@@ -46,6 +46,22 @@ pub const Discovery = struct {
         };
     }
 
+    /// Build a provider over explicit roots instead of the platform catalog.
+    ///
+    /// Symmetric with `init`: embedders and tests that own their font
+    /// directory list (a fixture set, an application bundle) never want the
+    /// platform catalog consulted. Synthetic roots also opt out of the
+    /// persistent metadata cache, which is keyed to the default roots.
+    pub fn initWithRoots(
+        allocator: std.mem.Allocator,
+        roots: []const []const u8,
+    ) !Discovery {
+        return .{
+            .allocator = allocator,
+            .platform = try PlatformDiscovery.initWithRoots(allocator, roots),
+        };
+    }
+
     pub fn deinit(self: *Discovery) void {
         self.platform.deinit();
         self.* = undefined;
